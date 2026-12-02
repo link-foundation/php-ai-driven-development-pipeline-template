@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- changelog-insert-here -->
 
+## [1.0.3] - 2026-12-02
+
+### Fixed
+- Preserve and recheck Lychee URLs accurately, report inconclusive Wayback lookups, gate releases on the locked dependency audit, and prevent Bun cache contention.
+
+
 ## [1.0.2] - 2026-11-21
 
 ### Fixed
