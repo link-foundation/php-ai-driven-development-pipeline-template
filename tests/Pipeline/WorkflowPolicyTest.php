@@ -226,7 +226,7 @@ final class WorkflowPolicyTest extends TestCase
 
     public function testEveryJobHasATimeout(): void
     {
-        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml'] as $file) {
+        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml', 'dependency-audit.yml'] as $file) {
             $yaml = self::workflow($file);
             // One `runs-on:` per job; every job must carry a job-level timeout
             // (four-space indent). Step-level `timeout-minutes:` values are
@@ -330,6 +330,10 @@ final class WorkflowPolicyTest extends TestCase
         foreach (self::jobNames($yaml) as $job) {
             $block = self::jobBlock($yaml, $job);
 
+            if (str_contains($block, 'uses: ./.github/workflows/dependency-audit.yml')) {
+                $block = self::jobBlock(self::workflow('dependency-audit.yml'), 'audit');
+            }
+
             preg_match('/^    timeout-minutes: (\d+)$/m', $block, $capMatch);
             $capMinutes = (int) ($capMatch[1] ?? '0');
             self::assertGreaterThan(
@@ -394,33 +398,46 @@ final class WorkflowPolicyTest extends TestCase
         }
     }
 
-    public function testAutomaticReleaseRequiresEveryDependencyToSucceed(): void
+    public function testBothReleaseModesRequireEveryDependencyToSucceed(): void
     {
-        $job = self::jobBlock(self::workflow('release.yml'), 'auto-release');
-        $settings = self::needsList($job);
-        self::assertSame(['detect-changes', 'lint', 'test', 'build', 'release-preflight'], $settings);
-        preg_match('/^    if: \|\n((?:^      .*\n)+)/m', $job, $match);
-        $condition = trim(str_replace("\n      ", ' ', $match[1] ?? ''));
-        $terms = explode(' && ', $condition);
-
-        $successfulRun = [
-            'always()' => true,
-            '!cancelled()' => true,
-            "github.event_name == 'push'" => true,
-            "github.ref == 'refs/heads/main'" => true,
+        $workflow = self::workflow('release.yml');
+        $jobs = [
+            'auto-release' => [
+                ['detect-changes', 'lint', 'test', 'build', 'release-preflight', 'dependency-audit'],
+                ["github.event_name == 'push'", "github.ref == 'refs/heads/main'"],
+            ],
+            'manual-release' => [
+                ['lint', 'test', 'build', 'release-preflight', 'dependency-audit'],
+                ["github.event_name == 'workflow_dispatch'"],
+            ],
         ];
-        foreach ($settings as $dependency) {
-            $successfulRun["needs.{$dependency}.result == 'success'"] = true;
-        }
-        self::assertSame(array_keys($successfulRun), $terms, 'The guard must require all predicates.');
 
-        foreach ($settings as $dependency) {
-            foreach (['success', 'failure', 'cancelled', 'skipped'] as $result) {
-                $run = $successfulRun;
-                $run["needs.{$dependency}.result == 'success'"] = $result === 'success';
-                $allowsRelease = !\in_array(false, array_intersect_key($run, array_flip($terms)), true);
-                self::assertSame($result === 'success', $allowsRelease, "{$dependency}: {$result}");
+        foreach ($jobs as $name => [$dependencies, $eventTerms]) {
+            $job = self::jobBlock($workflow, $name);
+            self::assertSame($dependencies, self::needsList($job));
+            preg_match('/^    if: \|\n((?:^      .*\n)+)/m', $job, $match);
+            $condition = trim(str_replace("\n      ", ' ', $match[1] ?? ''));
+            $terms = explode(' && ', $condition);
+
+            $successfulRun = array_fill_keys(['always()', '!cancelled()', ...$eventTerms], true);
+            foreach ($dependencies as $dependency) {
+                $successfulRun["needs.{$dependency}.result == 'success'"] = true;
             }
+            self::assertSame(array_keys($successfulRun), $terms, "{$name} must require all predicates.");
+
+            foreach ($dependencies as $dependency) {
+                foreach (['success', 'failure', 'cancelled', 'skipped'] as $result) {
+                    $run = $successfulRun;
+                    $run["needs.{$dependency}.result == 'success'"] = $result === 'success';
+                    $allowsRelease = !\in_array(false, array_intersect_key($run, array_flip($terms)), true);
+                    self::assertSame($result === 'success', $allowsRelease, "{$name}: {$dependency} {$result}");
+                }
+            }
+        }
+
+        // Audit failure blocks the mutating jobs while diagnostics can run.
+        foreach (['lint', 'test', 'build'] as $diagnostic) {
+            self::assertNotContains('dependency-audit', self::needsList(self::jobBlock($workflow, $diagnostic)));
         }
     }
 
@@ -457,7 +474,7 @@ final class WorkflowPolicyTest extends TestCase
         // A workflow without a top-level permissions block hands every job
         // the repository's default token permissions; zizmor's
         // excessive-permissions audit and CodeQL both flag it.
-        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml'] as $file) {
+        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml', 'dependency-audit.yml'] as $file) {
             $yaml = self::workflow($file);
 
             self::assertMatchesRegularExpression(
@@ -476,7 +493,7 @@ final class WorkflowPolicyTest extends TestCase
         $checkouts = 0;
         $persisting = [];
 
-        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml'] as $file) {
+        foreach (['release.yml', 'docs.yml', 'links.yml', 'workflows.yml', 'security.yml', 'dependency-audit.yml'] as $file) {
             $lines = explode("\n", self::workflow($file));
 
             foreach ($lines as $index => $line) {
@@ -525,9 +542,19 @@ final class WorkflowPolicyTest extends TestCase
     {
         $yaml = self::workflow('security.yml');
 
-        // Audit the same committed tree installed by CI and fresh clones.
-        self::assertStringContainsString('composer install --no-interaction', $yaml);
-        self::assertStringContainsString('composer audit --locked --abandoned=fail', $yaml);
+        $reusable = self::workflow('dependency-audit.yml');
+        self::assertStringContainsString('workflow_call:', $reusable);
+        self::assertStringContainsString('ref: ${{ github.sha }}', $reusable);
+        self::assertStringContainsString('test -s composer.lock', $reusable);
+        self::assertStringContainsString('composer audit --locked --abandoned=fail', $reusable);
+        self::assertStringNotContainsString('composer install', $reusable);
+        self::assertStringNotContainsString('contents: write', $reusable);
+        foreach ([$yaml, self::workflow('release.yml')] as $caller) {
+            $job = self::jobBlock($caller, 'dependency-audit');
+            self::assertStringContainsString('uses: ./.github/workflows/dependency-audit.yml', $job);
+            self::assertStringNotContainsString('if:', $job);
+            self::assertStringNotContainsString('continue-on-error:', $job);
+        }
 
         // Weekly cadence: a newly published advisory must not wait for the
         // next unrelated merge to be discovered.
@@ -542,6 +569,18 @@ final class WorkflowPolicyTest extends TestCase
         $review = self::jobBlock($yaml, 'dependency-review');
         self::assertStringContainsString('fail-on-severity: high', $review);
         self::assertStringContainsString('comment-summary-in-pr: on-failure', $review);
+    }
+
+    public function testParallelCapturedTemplateJobsDisableTheBunBinaryCache(): void
+    {
+        $workflow = self::workflow('templates.yml');
+        foreach (['javascript', 'csharp'] as $job) {
+            $block = self::jobBlock($workflow, $job);
+            self::assertMatchesRegularExpression(
+                '/- uses: oven-sh\/setup-bun@[^\n]+\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
+                $block,
+            );
+        }
     }
 
     public function testBrokenLinkGatesReAskTheNeverAnsweredUrls(): void

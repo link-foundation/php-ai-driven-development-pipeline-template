@@ -48,6 +48,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: "1.4.4"
+          no-cache: true
       - run: bun test --timeout 30000 tests
       - uses: denoland/setup-deno@v2.0.5
         with:
@@ -111,6 +112,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: "1.4.4"
+          no-cache: true
       # GitHub's automatic NuGet submission restores from the repository root.
       # Exercise that SDK lookup as well as the template-local build/test setup.
       - run: dotnet restore docs/case-studies/issue-1/data/templates/csharp/MyPackage.sln --locked-mode

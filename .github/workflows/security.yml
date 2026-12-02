@@ -23,28 +23,7 @@ permissions:
 jobs:
   dependency-audit:
     name: Audit Resolved Composer Dependencies
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
-        with:
-          php-version: '8.5.12'
-          coverage: none
-          tools: composer:2.11.2
-
-      - name: Resolve the dependency set
-        # Audit the exact committed tree used by CI and fresh installs.
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Audit dependencies against the PHP security advisories database
-        # --locked audits the resolved lock file; --abandoned=fail turns "this
-        # package was abandoned by its maintainer" into a hard failure too.
-        run: composer audit --locked --abandoned=fail
+    uses: ./.github/workflows/dependency-audit.yml
 
   codeql:
     name: CodeQL (${{ matrix.language }})
