@@ -84,7 +84,7 @@ final class WebArchiveTest extends TestCase
             * [404] <https://example.com/before-errors>
             ## Errors per input
             ### Errors in README.md
-            * [404] <https://example.com/docs.> | Rejected status code: 404
+            * [404]<https://example.com/docs.> | Rejected status code: 404
             * [404] <https://example.com/path(part)> (at 4:2) | Rejected status code: 404
             ## Timeouts per input
             * [TIMEOUT] <https://example.com/run?q=%2f#part!> | Timeout
@@ -213,6 +213,10 @@ final class WebArchiveTest extends TestCase
         yield 'invalid JSON' => [200, '<html>'];
         yield 'missing collection' => [200, '{}'];
         yield 'invalid closest result' => [200, '{"archived_snapshots":{"closest":{"available":true,"url":5}}}'];
+        yield 'malformed snapshot URL' => [
+            200,
+            '{"archived_snapshots":{"closest":{"available":true,"url":"https://?"}}}',
+        ];
     }
 
     public function testSnapshotRecoversAfterAnInitial503(): void

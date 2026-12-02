@@ -82,7 +82,10 @@ final class WebArchive
                     $closest = $snapshots->closest ?? null;
                     if ($closest instanceof \stdClass && ($closest->available ?? null) === true) {
                         $snapshotUrl = $closest->url ?? null;
-                        if (\is_string($snapshotUrl) && preg_match('#^https?://[^/\s]+#i', $snapshotUrl) === 1) {
+                        if (
+                            \is_string($snapshotUrl) && preg_match('#^https?://#i', $snapshotUrl) === 1
+                            && filter_var($snapshotUrl, FILTER_VALIDATE_URL) !== false
+                        ) {
                             return ['status' => 'archived', 'url' => $snapshotUrl];
                         }
                     }
