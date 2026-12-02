@@ -6,6 +6,7 @@ namespace LinkFoundation\Template\Tests\Pipeline;
 
 use LinkFoundation\Template\Pipeline\Http;
 use LinkFoundation\Template\Pipeline\WebArchive;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class WebArchiveTest extends TestCase
@@ -38,7 +39,7 @@ final class WebArchiveTest extends TestCase
     {
         $report = <<<MD
             * [404] <https://example.com/missing> | Rejected status code: 404 Not Found
-            See https://web.archive.org/web/2020/https://example.com/missing
+            * [404] <https://web.archive.org/web/2020/https://example.com/missing> | Rejected status code: 404
             MD;
 
         $urls = WebArchive::extractUrls($report);
@@ -77,6 +78,51 @@ final class WebArchiveTest extends TestCase
         self::assertSame(['https://www.php-fig.org/psr/psr-12/'], $urls);
     }
 
+    public function testPreservesAutolinksAndScopesLookupsToErrorsAndTimeouts(): void
+    {
+        $report = <<<MD
+            * [404] <https://example.com/before-errors>
+            ## Errors per input
+            ### Errors in README.md
+            * [404]<https://example.com/docs.> | Rejected status code: 404
+            * [404] <https://example.com/path(part)> (at 4:2) | Rejected status code: 404
+            ## Timeouts per input
+            * [TIMEOUT] <https://example.com/run?q=%2f#part!> | Timeout
+            * [TIMEOUT] <https://example.com/docs.> | Timeout
+            ## Redirects per input
+            * https://example.com/old --[301]--> https://example.com/new
+            ## Ignored per input
+            * [IGNORED] <https://example.com/ignored>
+            MD;
+        $expected = [
+            'https://example.com/docs.',
+            'https://example.com/path(part)',
+            'https://example.com/run?q=%2f#part!',
+        ];
+        $urls = WebArchive::extractUrls(str_replace("\n", "\r\n", $report));
+        self::assertSame($expected, $urls);
+
+        $queries = [];
+        $archive = new WebArchive(new Http(static function (string $method, string $endpoint) use (&$queries): array {
+            $queries[] = $endpoint;
+
+            return ['status' => 200, 'body' => '{"archived_snapshots":{"closest":{"available":true,"url":"https://web.archive.org/web/example"}}}'];
+        }), self::noSleep());
+        $archive->review($urls);
+        self::assertSame(
+            array_map(static fn (string $url): string => WebArchive::AVAILABILITY_API . '?url=' . rawurlencode($url), $expected),
+            $queries,
+        );
+    }
+
+    public function testLegacyBareUrlsRetainPunctuationTrimming(): void
+    {
+        self::assertSame(
+            ['https://example.com/page'],
+            WebArchive::extractUrls('* [404] https://example.com/page. | Missing'),
+        );
+    }
+
     public function testSnapshotReturnsUrlWhenAvailable(): void
     {
         $json = json_encode([
@@ -88,17 +134,17 @@ final class WebArchiveTest extends TestCase
 
         $archive = new WebArchive(new Http(static fn (): array => ['status' => 200, 'body' => $json]));
 
-        self::assertSame('http://web.archive.org/web/x', $archive->snapshot('https://example.com'));
+        self::assertSame(['status' => 'archived', 'url' => 'http://web.archive.org/web/x'], $archive->snapshot('https://example.com'));
     }
 
-    public function testSnapshotReturnsNullWhenMissing(): void
+    public function testSnapshotReportsMissingForAValidEmptyObject(): void
     {
         $archive = new WebArchive(new Http(static fn (): array => [
             'status' => 200,
-            'body' => json_encode(['archived_snapshots' => []]) ?: '',
+            'body' => '{"archived_snapshots":{}}',
         ]), self::noSleep());
 
-        self::assertNull($archive->snapshot('https://example.com'));
+        self::assertSame(['status' => 'missing'], $archive->snapshot('https://example.com'));
     }
 
     public function testSnapshotRetriesWhenApiIsRateLimited(): void
@@ -119,7 +165,7 @@ final class WebArchiveTest extends TestCase
 
         $archive = new WebArchive($http, self::noSleep());
 
-        self::assertSame('http://web.archive.org/web/ok', $archive->snapshot('https://example.com'));
+        self::assertSame(['status' => 'archived', 'url' => 'http://web.archive.org/web/ok'], $archive->snapshot('https://example.com'));
         self::assertSame(2, $calls, 'should retry after the first inconclusive answer');
     }
 
@@ -134,11 +180,62 @@ final class WebArchiveTest extends TestCase
 
         $archive = new WebArchive($http, self::noSleep());
 
-        self::assertNull($archive->snapshot('https://example.com'));
+        self::assertSame(['status' => 'missing'], $archive->snapshot('https://example.com'));
         self::assertSame(WebArchive::MAX_ATTEMPTS, $calls);
     }
 
-    public function testReviewPartitionsArchivedAndMissing(): void
+    #[DataProvider('unavailableResponses')]
+    public function testUnavailableOrInvalidResponsesStayUnknown(int $status, string $body): void
+    {
+        $calls = 0;
+        $waits = [];
+        $archive = new WebArchive(new Http(static function () use (&$calls, $status, $body): array {
+            ++$calls;
+
+            return ['status' => $status, 'body' => $body];
+        }), static function (int $seconds) use (&$waits): void {
+            $waits[] = $seconds;
+        });
+
+        self::assertSame(
+            ['archived' => [], 'missing' => [], 'unknown' => ['https://example.com/deleted']],
+            $archive->review(['https://example.com/deleted']),
+        );
+        self::assertSame(WebArchive::MAX_ATTEMPTS, $calls);
+        self::assertSame([1, 2], $waits);
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function unavailableResponses(): iterable
+    {
+        yield 'service unavailable' => [503, 'Service unavailable'];
+        yield 'transport failure' => [0, ''];
+        yield 'invalid JSON' => [200, '<html>'];
+        yield 'missing collection' => [200, '{}'];
+        yield 'invalid closest result' => [200, '{"archived_snapshots":{"closest":{"available":true,"url":5}}}'];
+        yield 'malformed snapshot URL' => [
+            200,
+            '{"archived_snapshots":{"closest":{"available":true,"url":"https://?"}}}',
+        ];
+    }
+
+    public function testSnapshotRecoversAfterAnInitial503(): void
+    {
+        $calls = 0;
+        $archive = new WebArchive(new Http(static function () use (&$calls): array {
+            return ++$calls === 1
+                ? ['status' => 503, 'body' => 'Service unavailable']
+                : ['status' => 200, 'body' => '{"archived_snapshots":{"closest":{"available":true,"url":"https://web.archive.org/web/example"}}}'];
+        }), self::noSleep());
+
+        self::assertSame(
+            ['status' => 'archived', 'url' => 'https://web.archive.org/web/example'],
+            $archive->snapshot('https://example.com'),
+        );
+        self::assertSame(2, $calls);
+    }
+
+    public function testReviewPartitionsArchivedMissingAndUnknown(): void
     {
         $responses = [
             'https://archived.test' => ['status' => 200, 'body' => json_encode([
@@ -159,9 +256,10 @@ final class WebArchiveTest extends TestCase
             return ['status' => 404, 'body' => ''];
         });
 
-        $result = new WebArchive($http, self::noSleep())->review(['https://archived.test', 'https://missing.test']);
+        $result = new WebArchive($http, self::noSleep())->review(['https://archived.test', 'https://missing.test', 'https://unknown.test']);
 
         self::assertArrayHasKey('https://archived.test', $result['archived']);
         self::assertSame(['https://missing.test'], $result['missing']);
+        self::assertSame(['https://unknown.test'], $result['unknown']);
     }
 }

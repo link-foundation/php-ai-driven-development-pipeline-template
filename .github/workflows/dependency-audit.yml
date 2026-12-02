@@ -1,0 +1,32 @@
+name: Composer Dependency Audit
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit lockfile
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.5.12'
+          coverage: none
+          tools: composer:2.11.2
+
+      - name: Audit dependencies against the PHP security advisories database
+        # --locked audits the resolved lock file; --abandoned=fail turns "this
+        # package was abandoned by its maintainer" into a hard failure too.
+        run: |
+          test -s composer.lock
+          composer audit --locked --abandoned=fail

@@ -45,6 +45,10 @@
     "node": ">=26.13.1"
   },
   "packageManager": "npm@12.2.2",
+  "overrides": {
+    "cross-spawn": "7.1.0",
+    "tar": "8.0.2"
+  },
   "allowScripts": {
     "electron-winstaller": false
   }

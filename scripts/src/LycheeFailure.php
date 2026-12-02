@@ -20,6 +20,52 @@ final class LycheeFailure
     ) {
     }
 
+    /** @return list<self> */
+    public static function fromReport(string $report): array
+    {
+        // Older reports can omit per-input sections entirely.
+        $content = $report;
+        if (preg_match('/^##[ \t]+[^\r\n]+ per input[ \t]*\r?$/m', $report) === 1) {
+            $sections = preg_split('/^#{1,2}[ \t]+([^\r\n]+?)[ \t]*\r?$/m', $report, -1, PREG_SPLIT_DELIM_CAPTURE);
+            if ($sections === false) {
+                return [];
+            }
+
+            $content = '';
+            for ($index = 1; $index < \count($sections); $index += 2) {
+                if (\in_array($sections[$index], ['Errors per input', 'Timeouts per input'], true)) {
+                    $content .= $sections[$index + 1];
+                }
+            }
+        }
+
+        preg_match_all(
+            '#^[ \t]*[*-][ \t]*\[([^\]\r\n]+)\][ \t]*(?:<([^>\r\n]+)>|([^<\s>|)]+))'
+            . '(?:[ \t]+\(at [^\)\r\n]*\))?[ \t]*\|?[ \t]*(.*)$#m',
+            $content,
+            $matches,
+            PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL,
+        );
+
+        $failures = [];
+        foreach ($matches as [, $marker, $autolink, $bare, $detail]) {
+            $marker = trim($marker);
+            $url = $autolink ?? rtrim($bare ?? '', '.,;!?');
+            if ($url === '') {
+                continue;
+            }
+
+            $failures[] = new self(
+                $marker,
+                $url,
+                trim($detail),
+                preg_match('/^\d{3}$/', $marker) === 1 || stripos($detail, 'rejected status code') !== false,
+            );
+        }
+
+        return $failures;
+    }
+
     public function shouldRetry(): bool
     {
         if (preg_match('#^https?://#i', $this->url) !== 1) {

@@ -45,7 +45,7 @@ final class LinkRecheckTest extends TestCase
 
         // Connect-phase resets, timeouts and unknowns never got an answer.
         self::assertFalse($byUrl['https://example.com/reset']->answered);
-        self::assertFalse($byUrl['https://example.com/slow']->answered);
+        self::assertFalse($byUrl['https://example.com/slow.']->answered);
         self::assertFalse($byUrl['mailto:someone@example.com']->answered);
     }
 

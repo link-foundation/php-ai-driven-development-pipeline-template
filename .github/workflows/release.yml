@@ -67,6 +67,12 @@ jobs:
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.after }}
         run: php scripts/detect-code-changes.php
 
+  # Audit the event SHA on every run, including pushes with unchanged lockfiles.
+  dependency-audit:
+    name: Release Dependency Audit
+    # actionlint 1.7.12 supports this same-commit reusable workflow syntax.
+    uses: ./.github/workflows/dependency-audit.yml # zizmor: ignore[self-repository]
+
   # === LINT AND STATIC ANALYSIS ===
   # Independent of the changeset check so a fast quality gate always runs.
   lint:
@@ -311,7 +317,7 @@ jobs:
   # truth, not git tags. Re-running after a partial failure resumes safely.
   auto-release:
     name: Auto Release
-    needs: [detect-changes, lint, test, build, release-preflight]
+    needs: [detect-changes, lint, test, build, release-preflight, dependency-audit]
     # The status functions override the implicit success check. Require
     # success explicitly for every dependency before publishing.
     if: |
@@ -321,7 +327,8 @@ jobs:
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.build.result == 'success' &&
-      needs.release-preflight.result == 'success'
+      needs.release-preflight.result == 'success' &&
+      needs.dependency-audit.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -404,7 +411,7 @@ jobs:
   # === MANUAL RELEASE - workflow_dispatch ===
   manual-release:
     name: Manual Release
-    needs: [lint, test, build, release-preflight]
+    needs: [lint, test, build, release-preflight, dependency-audit]
     # always() && !cancelled() prevents the skipped detect-changes dependency
     # from propagating; explicit result checks gate release behind green CI
     # and a passed preflight (issue #11).
@@ -414,7 +421,8 @@ jobs:
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.build.result == 'success' &&
-      needs.release-preflight.result == 'success'
+      needs.release-preflight.result == 'success' &&
+      needs.dependency-audit.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -490,6 +498,7 @@ jobs:
     name: Pipeline Status
     needs:
       - detect-changes
+      - dependency-audit
       - lint
       - release-preflight
       - test
