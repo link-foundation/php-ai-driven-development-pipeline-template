@@ -69,8 +69,9 @@ jobs:
 
   # Audit the event SHA on every run, including pushes with unchanged lockfiles.
   dependency-audit:
-    name: Audit Resolved Composer Dependencies
-    uses: ./.github/workflows/dependency-audit.yml
+    name: Release Dependency Audit
+    # actionlint 1.7.12 supports this same-commit reusable workflow syntax.
+    uses: ./.github/workflows/dependency-audit.yml # zizmor: ignore[self-repository]
 
   # === LINT AND STATIC ANALYSIS ===
   # Independent of the changeset check so a fast quality gate always runs.
