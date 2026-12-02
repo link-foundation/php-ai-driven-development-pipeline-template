@@ -33,7 +33,7 @@ final class LinkRecheck
     private $sleep;
 
     /**
-     * @param (callable(string, string, float): int)|null $fetch HEADs one URL and
+     * @param (callable(string, string, float): int)|null $fetch GETs one URL and
      *                                             returns its final status;
      *                                             throws when no host
      *                                             answered. Injectable so
@@ -68,34 +68,7 @@ final class LinkRecheck
      */
     public static function parseLycheeFailures(string $content): array
     {
-        preg_match_all(
-            '#^\s*[*-]\s+\[([^\]]+)\]\s*<?([^\s>|)]+)>?(?:\s+\(at [^)]*\))?\s*\|?\s*(.*)$#m',
-            $content,
-            $matches,
-            PREG_SET_ORDER,
-        );
-
-        $failures = [];
-
-        foreach ($matches as $set) {
-            $marker = trim($set[1]);
-            $url = rtrim(trim($set[2]), '.,;!?');
-            $detail = trim($set[3]);
-
-            if ($url === '') {
-                continue;
-            }
-
-            $failures[] = new LycheeFailure(
-                $marker,
-                $url,
-                $detail,
-                preg_match('/^\d{3}$/', $marker) === 1
-                    || stripos($detail, 'rejected status code') !== false,
-            );
-        }
-
-        return $failures;
+        return LycheeFailure::fromReport($content);
     }
 
     /**
@@ -210,7 +183,14 @@ final class LinkRecheck
 
         $recovered = [];
         $rejected = [];
-        $pending = array_values(array_unique($urls));
+        $pending = [];
+        foreach (array_unique($urls) as $url) {
+            if (str_contains($url, '#')) {
+                $rejected[] = ['url' => $url, 'status' => null, 'reason' => 'fragment must be checked by lychee'];
+            } else {
+                $pending[] = $url;
+            }
+        }
         $lastStatuses = [];
 
         for ($round = 0; $round < 8 && $pending !== [] && ($this->clock)() < $deadline; ++$round) {
@@ -276,33 +256,48 @@ final class LinkRecheck
     private static function defaultFetch(): callable
     {
         return static function (string $url, string $userAgent, float $timeout): int {
-            $context = stream_context_create([
-                'http' => [
-                    'method' => 'HEAD',
-                    // Follows redirects like lychee; a rejected status (4xx/5xx)
-                    // arrives as a status, which is a host's answer, not a
-                    // transport failure.
-                    'ignore_errors' => true,
-                    'timeout' => $timeout,
-                    'header' => "User-Agent: {$userAgent}",
-                ],
+            $request = curl_init($url);
+            $status = 0;
+            $hasLocation = false;
+            $complete = false;
+
+            curl_setopt_array($request, [
+                CURLOPT_HTTPGET => true,
+                CURLOPT_USERAGENT => $userAgent !== '' ? $userAgent : self::USER_AGENT_DEFAULT,
+                CURLOPT_TIMEOUT_MS => max(1, (int) ($timeout * 1000)),
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_PROTOCOLS_STR => 'http,https',
+                CURLOPT_REDIR_PROTOCOLS_STR => 'http,https',
+                CURLOPT_SUPPRESS_CONNECT_HEADERS => true,
+                CURLOPT_HEADERFUNCTION => static function (
+                    \CurlHandle $handle,
+                    string $line,
+                ) use (&$status, &$hasLocation, &$complete): int {
+                    if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $match) === 1) {
+                        $status = (int) $match[1];
+                        $hasLocation = false;
+                    } elseif (stripos($line, 'Location:') === 0) {
+                        $hasLocation = trim(substr($line, 9)) !== '';
+                    } elseif ($line === "\r\n" || $line === "\n") {
+                        $informational = $status >= 100 && $status < 200 && $status !== 101;
+                        $redirect = $status >= 300 && $status < 400 && $hasLocation;
+                        if ($status > 0 && !$informational && !$redirect) {
+                            // Stop after the final response headers. A short
+                            // callback return stops cURL before the body.
+                            $complete = true;
+
+                            return 0;
+                        }
+                    }
+
+                    return \strlen($line);
+                },
+                CURLOPT_WRITEFUNCTION => static fn (\CurlHandle $handle, string $body): int => \strlen($body),
             ]);
 
-            // Clear prior response state before a potentially unanswered request.
-            http_clear_last_response_headers();
-            @file_get_contents($url, false, $context);
-
-            $status = 0;
-
-            // Redirect chains leave every hop's status line here; the last
-            // one is the final answer.
-            foreach (http_get_last_response_headers() ?? [] as $header) {
-                if (preg_match('#^HTTP/\S+\s+(\d+)#', $header, $m) === 1) {
-                    $status = (int) $m[1];
-                }
-            }
-
-            if ($status === 0) {
+            $result = curl_exec($request);
+            if (!$complete && ($result === false || $status === 0)) {
                 throw new \RuntimeException("no answer from {$url}");
             }
 

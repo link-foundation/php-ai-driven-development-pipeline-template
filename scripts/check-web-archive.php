@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Read a lychee broken-link report and check each URL against the Wayback
  * Machine. Sets the `all_archived` step output to true only when every broken
- * link has an archived snapshot, in which case the workflow does not fail.
+ * link has a verified archived snapshot.
  *
  * URLs the link re-check (scripts/recheck-broken-links.php) found healthy are
  * dropped from the archive lookup: a URL that never answered lychee but
@@ -65,9 +65,20 @@ foreach ($result['missing'] as $url) {
     echo "  ✗ {$url}\n";
 }
 
-$allArchived = $result['missing'] === [];
+foreach ($result['unknown'] as $url) {
+    Actions::warning("Web Archive availability could not be verified for {$url}; retry the lookup later.");
+    echo "  ? {$url}\n";
+}
+
+$allArchived = $result['missing'] === [] && $result['unknown'] === [];
 Actions::setBoolOutput('all_archived', $allArchived);
 
-echo $allArchived
-    ? "All broken links have an archived fallback.\n"
-    : 'Some broken links have no archived fallback.' . "\n";
+if ($allArchived) {
+    echo "All broken links have an archived fallback.\n";
+}
+if ($result['missing'] !== []) {
+    echo "Some broken links have no archived fallback.\n";
+}
+if ($result['unknown'] !== []) {
+    echo "Some Web Archive lookups were inconclusive.\n";
+}

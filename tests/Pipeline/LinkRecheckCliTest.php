@@ -25,8 +25,17 @@ final class LinkRecheckCliTest extends TestCase
         $this->assertReportRecovery(includePermanentFailure: true, marker: 'ERROR', includeDuplicate: false);
     }
 
-    private function assertReportRecovery(bool $includePermanentFailure, string $marker = '503', bool $includeDuplicate = true): void
+    public function testGetVerdictAndFragmentSurviveRecovery(): void
     {
+        $this->assertReportRecovery(includePermanentFailure: false, includeGetAndFragmentFailures: true);
+    }
+
+    private function assertReportRecovery(
+        bool $includePermanentFailure,
+        string $marker = '503',
+        bool $includeDuplicate = true,
+        bool $includeGetAndFragmentFailures = false,
+    ): void {
         $root = \dirname(__DIR__, 2);
         $directory = sys_get_temp_dir() . '/link-recheck-' . bin2hex(random_bytes(8));
         mkdir($directory);
@@ -68,6 +77,12 @@ final class LinkRecheckCliTest extends TestCase
             if ($includePermanentFailure) {
                 $report .= "* [404] <{$url}/gone> | Rejected status code: 404\n";
             }
+            if ($includeGetAndFragmentFailures) {
+                $report .= "* [503] <{$url}/get-missing.> | Rejected status code: 503\n";
+                $report .= "* [503] <{$url}/redirect> | Rejected status code: 503\n";
+                $report .= "* [503] <{$url}/fragment#missing> | Rejected status code: 503\n";
+                $report .= "* [503] <{$url}/slow-body> | Rejected status code: 503\n";
+            }
             file_put_contents($directory . '/report.md', $report);
             touch($directory . '/outputs');
 
@@ -81,16 +96,24 @@ final class LinkRecheckCliTest extends TestCase
             ], $root);
 
             self::assertSame(0, $result->exitCode, $result->stderr . $result->stdout);
-            self::assertSame($url . "/recovered\n", file_get_contents($directory . '/recovered.txt'));
-            self::assertSame("/recovered\n", file_get_contents($directory . '/requests.txt'), 'The 404 must never be re-requested.');
+            $expectedRecovered = $url . "/recovered\n";
+            $expectedRequests = "GET /recovered\n";
+            if ($includeGetAndFragmentFailures) {
+                $expectedRecovered .= $url . "/slow-body\n";
+                $expectedRequests .= "GET /get-missing.\nGET /redirect\nGET /get-missing.\nGET /slow-body\n";
+            }
+            self::assertSame($expectedRecovered, file_get_contents($directory . '/recovered.txt'));
+            self::assertSame($expectedRequests, file_get_contents($directory . '/requests.txt'));
             $outputs = (string) file_get_contents($directory . '/outputs');
-            self::assertSame(!$includePermanentFailure, str_contains($outputs, 'all_recovered=true'));
+            self::assertSame(!$includePermanentFailure && !$includeGetAndFragmentFailures, str_contains($outputs, 'all_recovered=true'));
 
             // Exercise native PHP response headers and ensure an unanswered
             // request cannot inherit the successful request's status.
-            $http = new Http();
-            self::assertSame(200, $http->get($url . '/recovered')['status']);
-            self::assertSame(0, $http->get('data://text/plain,no HTTP response')['status']);
+            if (!$includeGetAndFragmentFailures) {
+                $http = new Http();
+                self::assertSame(200, $http->get($url . '/recovered')['status']);
+                self::assertSame(0, $http->get('data://text/plain,no HTTP response')['status']);
+            }
         } finally {
             proc_terminate($server);
             proc_close($server);

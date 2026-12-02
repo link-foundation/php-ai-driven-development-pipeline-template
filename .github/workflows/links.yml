@@ -52,6 +52,7 @@ jobs:
         with:
           php-version: '8.5.12'
           coverage: none
+          extensions: curl
 
       - name: Check links with lychee
         id: lychee
@@ -100,19 +101,20 @@ jobs:
           RECOVERED_URLS: lychee/recovered.txt
         run: php scripts/check-web-archive.php
 
-      - name: Fail if broken links found and no web archive fallback
+      - name: Fail if broken links still need repair
         if: >-
           always() &&
           steps.lychee.outputs.exit_code != 0 &&
           steps.recheck.outputs.all_recovered != 'true'
         run: |
-          echo "::error::Broken links were detected with no Web Archive fallback available."
+          echo "::error::Broken links still need repair. See the Web Archive lookup for suggested replacements and lookup status."
           echo ""
           echo "How to fix:"
           echo "  1. Review the 'Check links with lychee' step above for the full list."
           echo "  2. For links with a '::notice::' annotation, a Web Archive copy exists —"
           echo "     replace the broken link with the suggested archive.org URL."
-          echo "  3. Otherwise update the URL, remove the link, or add it to .lycheeignore."
+          echo "  3. For inconclusive archive lookups, retry before ruling out an archived copy."
+          echo "  4. For links with no snapshot, update the URL, remove the link, or add it to .lycheeignore."
           echo ""
           echo "Report location: lychee/out.md"
           exit 1
