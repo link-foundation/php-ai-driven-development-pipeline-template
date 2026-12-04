@@ -7,6 +7,7 @@ namespace LinkFoundation\Template\Tests\Pipeline;
 use LinkFoundation\Template\Pipeline\ChangeDetector;
 use LinkFoundation\Template\Pipeline\Process;
 use LinkFoundation\Template\Pipeline\ProcessResult;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ChangeDetectorTest extends TestCase
@@ -72,6 +73,16 @@ final class ChangeDetectorTest extends TestCase
         }
     }
 
+    public function testLockfileOnlyPullRequestExportsBothPackageAndCodeFlags(): void
+    {
+        $this->git('init', '-q');
+        $base = $this->commit('README.md');
+        $head = $this->commit('composer.lock');
+
+        $this->assertClassification('pull_request', $base, $head, true);
+        self::assertStringContainsString('package-changed=true' . "\n", (string) file_get_contents($this->root . '/outputs'));
+    }
+
     private function assertClassification(string $event, string $base, string $head, bool $codeChanged): void
     {
         $result = $this->detect($event, $base, $head);
@@ -128,11 +139,37 @@ final class ChangeDetectorTest extends TestCase
         self::assertFalse($flags['php-changed']);
     }
 
-    public function testChangelogFragmentIsNotCode(): void
+    public function testExplicitDocumentationAndMetadataExclusions(): void
     {
-        $flags = ChangeDetector::classify(['changelog.d/20260101_x.md']);
+        $flags = ChangeDetector::classify([
+            '',
+            'changelog.d/20260101_x.md',
+            'changelog.d/metadata.json',
+            'docs/settings.yml',
+            'examples/demo.php',
+            'experiments/Dockerfile',
+            '.github/workflows/README.md',
+        ]);
 
         self::assertFalse($flags['any-code-changed']);
+    }
+
+    #[DataProvider('buildInputs')]
+    public function testBuildInputCountsAsCode(string $path, bool $isPackageInput): void
+    {
+        $flags = ChangeDetector::classify([$path]);
+
+        self::assertTrue($flags['any-code-changed']);
+        self::assertSame($isPackageInput, $flags['package-changed']);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function buildInputs(): iterable
+    {
+        yield 'dependency lock' => ['composer.lock', true];
+        yield 'Dockerfile' => ['Dockerfile', false];
+        yield 'shell helper' => ['scripts/build.sh', false];
+        yield 'new config type' => ['build/settings.toml', false];
     }
 
     public function testWorkflowChangeCountsAsCode(): void
