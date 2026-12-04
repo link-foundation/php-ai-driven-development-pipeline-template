@@ -131,17 +131,8 @@ final class ChangeDetector
             }
         }
 
-        if (str_starts_with($file, '.github/workflows/')) {
-            return true;
-        }
-
-        foreach (['.php', '.json', '.yml', '.yaml', '.neon', '.dist'] as $ext) {
-            if (str_ends_with($file, $ext)) {
-                return true;
-            }
-        }
-
-        return false;
+        // Build and dependency inputs can have any extension or none at all.
+        return true;
     }
 
     /**
