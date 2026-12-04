@@ -571,6 +571,30 @@ final class WorkflowPolicyTest extends TestCase
         self::assertStringContainsString('comment-summary-in-pr: on-failure', $review);
     }
 
+    public function testCodeqlStatusRequiresTheCompleteRawSarifReport(): void
+    {
+        $yaml = self::workflow('security.yml');
+        $job = self::jobBlock($yaml, 'codeql');
+        self::assertStringContainsString('security-events: write', $job);
+        self::assertStringContainsString('trap-caching: false', $job);
+        self::assertStringContainsString('CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"', $job);
+        self::assertStringContainsString('CODEQL_ACTION_EXPORT_DIAGNOSTICS: "true"', $job);
+        self::assertStringContainsString('upload: always', $job);
+        self::assertStringNotContainsString('continue-on-error:', $job);
+        self::assertMatchesRegularExpression(
+            '/uses: github\/codeql-action\/analyze@[^\n]+\n'
+            . '        with:\n'
+            . '          output: \$\{\{ runner\.temp \}\}\/codeql-results\n'
+            . '          upload: always\n\n'
+            . '      - name: Gate CodeQL results\n'
+            . '        env:\n'
+            . '          SARIF_REPORT: \$\{\{ runner\.temp \}\}\/codeql-results\/\$\{\{ matrix\.language \}\}\.sarif\n'
+            . '        run: php scripts\/check-codeql-results\.php "\$SARIF_REPORT"/',
+            $job,
+        );
+        self::assertContains('codeql', self::needsList(self::jobBlock($yaml, 'pipeline-status')));
+    }
+
     public function testParallelCapturedTemplateJobsDisableTheBunBinaryCache(): void
     {
         $workflow = self::workflow('templates.yml');

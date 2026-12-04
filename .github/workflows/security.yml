@@ -33,6 +33,10 @@ jobs:
     permissions:
       contents: read
       security-events: write
+    env:
+      # The gate needs findings from the whole tree and extraction diagnostics.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
+      CODEQL_ACTION_EXPORT_DIAGNOSTICS: "true"
     strategy:
       fail-fast: false
       matrix:
@@ -46,16 +50,32 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.5.12'
+          coverage: none
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4.39.5
         with:
           languages: ${{ matrix.language }}
+          # Reruns and scheduled runs can target the same cache key.
+          trap-caching: false
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@v4.39.5
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4.39.5
+        with:
+          output: ${{ runner.temp }}/codeql-results
+          upload: always
+
+      - name: Gate CodeQL results
+        env:
+          SARIF_REPORT: ${{ runner.temp }}/codeql-results/${{ matrix.language }}.sarif
+        run: php scripts/check-codeql-results.php "$SARIF_REPORT"
 
   dependency-review:
     name: Dependency Review
