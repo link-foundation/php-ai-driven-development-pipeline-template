@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- changelog-insert-here -->
 
+## [1.0.4] - 2026-12-04
+
+### Changed
+- Treat every non-excluded build and dependency input as code, and require a complete, finding-free CodeQL Actions report in the Security workflow.
+
+
 ## [1.0.3] - 2026-12-02
 
 ### Fixed
