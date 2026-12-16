@@ -24,22 +24,22 @@
     "postinstall": "node scripts/fix-winstaller.cjs"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/ios": "^8.6.2",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^9.1.1",
     "@electron-forge/cli": "^8.0.1",
     "@electron-forge/maker-deb": "^8.0.1",
     "@electron-forge/maker-rpm": "^8.0.1",
     "@electron-forge/maker-squirrel": "^8.0.1",
     "@electron-forge/maker-zip": "^8.0.1",
-    "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.3.2",
-    "vite": "^8.3.8"
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.2",
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=26.13.1"
