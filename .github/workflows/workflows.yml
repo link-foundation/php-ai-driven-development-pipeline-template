@@ -32,6 +32,11 @@ env:
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
+
 jobs:
   dependencies:
     name: Workflow dependency freshness
@@ -58,9 +63,6 @@ jobs:
     name: actionlint
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-actionlint
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -99,9 +101,6 @@ jobs:
     name: zizmor
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-zizmor
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7.0.1
         with:

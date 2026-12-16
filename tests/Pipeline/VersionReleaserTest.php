@@ -112,16 +112,26 @@ final class VersionReleaserTest extends TestCase
         self::assertStringContainsString('- Hotfix the thing.', $changelog);
     }
 
-    public function testMovedTagCannotBePublished(): void
+    /** @return iterable<string, array{string}> */
+    public static function corruptions(): iterable
     {
-        $hook = $this->root . '/.git/hooks/pre-commit';
-        file_put_contents($hook, "#!/bin/sh\ngit tag -f v1.0.1 HEAD\n");
-        chmod($hook, 0o755);
+        yield 'moved tag' => ['git tag -f v1.0.1 HEAD^'];
+        yield 'stale version' => ['git restore --source=HEAD^ composer.json'];
+    }
+
+    #[DataProvider('corruptions')]
+    public function testCorruptedReleaseCannotBePublished(string $command): void
+    {
+        $project = new Project($this->root);
+        $manifest = $project->composer();
+        $manifest['scripts'] = ['test' => $command];
+        file_put_contents($project->composerJsonPath(), json_encode($manifest, \JSON_THROW_ON_ERROR));
         $before = $this->remoteRef('refs/heads/main');
         try {
             VersionReleaser::forProject(new Project($this->root))->release('instant', 'patch', null, '2026-06-09');
             self::fail('Expected publication to fail');
-        } catch (\RuntimeException) {
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('metadata mismatch', $error->getMessage());
             self::assertSame($before, $this->remoteRef('refs/heads/main'));
             self::assertSame('', $this->remoteRef('refs/tags/v1.0.1'));
         }

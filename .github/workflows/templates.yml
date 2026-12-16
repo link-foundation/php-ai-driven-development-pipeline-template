@@ -47,15 +47,15 @@ jobs:
           rm package-lock.json examples/universal-app/package-lock.json deno.lock
           test -z "$(find . -name package-lock.json -print -quit)"
           # Keep the Playwright image contract and replace vulnerable transitive pins.
-          npm pkg set overrides.cross-spawn=7.1.2 devDependencies.playwright=1.65.1 \
+          npm pkg set overrides.cross-spawn=7.1.2 devDependencies.playwright==1.65.1 \
             devDependencies.semver=7.8.6 overrides.semver@7=7.8.6
           npm pkg set --prefix examples/universal-app overrides.cross-spawn=7.1.2 overrides.glob=14.0.6
           npm install --package-lock-only --ignore-scripts
-          npm install --prefix examples/universal-app --package-lock-only --ignore-scripts
+          (cd examples/universal-app && npm install --package-lock-only --ignore-scripts)
       - run: npm ci
       - run: npm ci --prefix examples/universal-app
       - run: npm test
-      - uses: ./.github/actions/setup-bun-verified
+      - uses: ./.github/actions/setup-bun-verified # zizmor: ignore[self-repository]
         with:
           bun-version: "1.4.4"
           no-cache: true
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: "11.0.100"
-      - uses: ./.github/actions/setup-bun-verified
+      - uses: ./.github/actions/setup-bun-verified # zizmor: ignore[self-repository]
         with:
           bun-version: "1.4.4"
           no-cache: true

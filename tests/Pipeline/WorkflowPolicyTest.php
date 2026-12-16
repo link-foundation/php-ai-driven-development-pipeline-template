@@ -205,7 +205,7 @@ final class WorkflowPolicyTest extends TestCase
 
     public function testConcurrencyNeverCancelsMain(): void
     {
-        foreach (['release', 'docs', 'security', 'templates'] as $name) {
+        foreach (['release', 'docs', 'security', 'templates', 'workflows'] as $name) {
             $yaml = self::workflow($name . '.yml');
             self::assertStringContainsString("group: \${{ github.workflow }}-\${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}", $yaml);
             self::assertStringContainsString("cancel-in-progress: \${{ github.event_name == 'pull_request' }}", $yaml);
@@ -602,7 +602,7 @@ final class WorkflowPolicyTest extends TestCase
         foreach (['javascript', 'csharp'] as $job) {
             $block = self::jobBlock($workflow, $job);
             self::assertMatchesRegularExpression(
-                '/- uses: \.\/.github\/actions\/setup-bun-verified\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
+                '/- uses: \.\/\.github\/actions\/setup-bun-verified[^\n]*\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
                 $block,
             );
         }

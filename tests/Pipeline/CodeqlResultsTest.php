@@ -4,12 +4,39 @@ declare(strict_types=1);
 
 namespace LinkFoundation\Template\Tests\Pipeline;
 
+use LinkFoundation\Template\Pipeline\CodeqlResults;
 use LinkFoundation\Template\Pipeline\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CodeqlResultsTest extends TestCase
 {
+    public function testInterpreterRequiresRealNonemptyFiles(): void
+    {
+        $directory = sys_get_temp_dir() . '/codeql-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $path = $directory . '/interpret-results.log';
+        try {
+            foreach (['missing', 'blank', 'link'] as $case) {
+                if ($case === 'blank') {
+                    file_put_contents($path, " \n");
+                } elseif ($case === 'link') {
+                    unlink($path);
+                    symlink(__FILE__, $path);
+                }
+                try {
+                    CodeqlResults::checkInterpreter($directory);
+                    self::fail("Accepted {$case} interpreter evidence");
+                } catch (\RuntimeException $error) {
+                    self::assertStringContainsString($directory, $error->getMessage());
+                }
+            }
+        } finally {
+            unlink($path);
+            rmdir($directory);
+        }
+    }
+
     #[DataProvider('reports')]
     public function testGateChecksTheReportThatTheWorkflowPassesToTheCli(?string $contents, ?string $problem): void
     {
