@@ -23,7 +23,7 @@ final class VersionReleaserTest extends TestCase
         $this->root = sys_get_temp_dir() . '/vr-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/changelog.d', 0o775, true);
 
-        $composer = json_encode(['name' => 'vendor/pkg', 'version' => '1.0.0'], \JSON_PRETTY_PRINT);
+        $composer = json_encode(['name' => 'vendor/pkg', 'description' => 'Fixture', 'license' => 'MIT', 'scripts' => ['test' => '@php --version'], 'version' => '1.0.0'], \JSON_PRETTY_PRINT);
         self::assertIsString($composer);
         file_put_contents($this->root . '/composer.json', $composer . "\n");
         file_put_contents(
@@ -95,7 +95,7 @@ final class VersionReleaserTest extends TestCase
     public function testInstantReleaseUsesExplicitBump(): void
     {
         $manifest = $this->root . '/composer.json';
-        file_put_contents($manifest, '{"name":"vendor/pkg","version":"1.0.0","repositories":[{"packagist.org":false}]}');
+        file_put_contents($manifest, '{"name":"vendor/pkg","description":"Fixture","license":"MIT","scripts":{"test":"@php --version"},"version":"1.0.0","repositories":[{"packagist.org":false}]}');
         Process::mustRun(['composer', 'update', '--no-install', '--no-interaction', '--no-audit'], $this->root);
         Process::mustRun(['git', 'add', 'composer.json', 'composer.lock'], $this->root);
         Process::mustRun(['git', 'commit', '-qm', 'Lock fixture dependencies'], $this->root);
@@ -110,6 +110,21 @@ final class VersionReleaserTest extends TestCase
         $changelog = file_get_contents($this->root . '/CHANGELOG.md');
         self::assertIsString($changelog);
         self::assertStringContainsString('- Hotfix the thing.', $changelog);
+    }
+
+    public function testMovedTagCannotBePublished(): void
+    {
+        $hook = $this->root . '/.git/hooks/pre-commit';
+        file_put_contents($hook, "#!/bin/sh\ngit tag -f v1.0.1 HEAD\n");
+        chmod($hook, 0o755);
+        $before = $this->remoteRef('refs/heads/main');
+        try {
+            VersionReleaser::forProject(new Project($this->root))->release('instant', 'patch', null, '2026-06-09');
+            self::fail('Expected publication to fail');
+        } catch (\RuntimeException) {
+            self::assertSame($before, $this->remoteRef('refs/heads/main'));
+            self::assertSame('', $this->remoteRef('refs/tags/v1.0.1'));
+        }
     }
 
     public function testExistingTagIsTreatedAsAlreadyReleased(): void
