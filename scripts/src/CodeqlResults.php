@@ -118,4 +118,32 @@ final class CodeqlResults
         // Keep SARIF-supplied values on one log line.
         return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
+
+    public static function checkInterpreter(string $directory): void
+    {
+        if (!is_dir($directory) || is_link($directory)) {
+            throw new RuntimeException("Missing interpreter directory: {$directory}");
+        }
+        $found = false;
+        foreach (new \FilesystemIterator($directory) as $file) {
+            if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'log') {
+                continue;
+            }
+            $path = $file->getPathname();
+            $lines = $file->isFile() && !$file->isLink() ? @file($path) : false;
+            if (!$lines || trim(implode('', $lines)) === '') {
+                throw new RuntimeException("Invalid interpreter log: {$path}");
+            }
+            $found = true;
+            foreach ($lines as $index => $line) {
+                if (preg_match('/^\s*(?:\d{4}-\d\d-\d\dT\S+\s+)?(?:\[[^\]]+\]\s*)*\[?(ERROR|FATAL|SEVERE)\b/i', $line)
+                    || str_contains($line, 'got end node that does not appear in graph')) {
+                    throw new RuntimeException($path . ':' . ($index + 1) . ': ' . trim($line));
+                }
+            }
+        }
+        if (!$found) {
+            throw new RuntimeException("No interpreter logs in {$directory}");
+        }
+    }
 }

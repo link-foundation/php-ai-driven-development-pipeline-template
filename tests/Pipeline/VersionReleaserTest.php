@@ -23,7 +23,7 @@ final class VersionReleaserTest extends TestCase
         $this->root = sys_get_temp_dir() . '/vr-' . bin2hex(random_bytes(6));
         mkdir($this->root . '/changelog.d', 0o775, true);
 
-        $composer = json_encode(['name' => 'vendor/pkg', 'version' => '1.0.0'], \JSON_PRETTY_PRINT);
+        $composer = json_encode(['name' => 'vendor/pkg', 'description' => 'Fixture', 'license' => 'MIT', 'scripts' => ['test' => '@php --version'], 'version' => '1.0.0'], \JSON_PRETTY_PRINT);
         self::assertIsString($composer);
         file_put_contents($this->root . '/composer.json', $composer . "\n");
         file_put_contents(
@@ -95,7 +95,7 @@ final class VersionReleaserTest extends TestCase
     public function testInstantReleaseUsesExplicitBump(): void
     {
         $manifest = $this->root . '/composer.json';
-        file_put_contents($manifest, '{"name":"vendor/pkg","version":"1.0.0","repositories":[{"packagist.org":false}]}');
+        file_put_contents($manifest, '{"name":"vendor/pkg","description":"Fixture","license":"MIT","scripts":{"test":"@php --version"},"version":"1.0.0","repositories":[{"packagist.org":false}]}');
         Process::mustRun(['composer', 'update', '--no-install', '--no-interaction', '--no-audit'], $this->root);
         Process::mustRun(['git', 'add', 'composer.json', 'composer.lock'], $this->root);
         Process::mustRun(['git', 'commit', '-qm', 'Lock fixture dependencies'], $this->root);
@@ -110,6 +110,31 @@ final class VersionReleaserTest extends TestCase
         $changelog = file_get_contents($this->root . '/CHANGELOG.md');
         self::assertIsString($changelog);
         self::assertStringContainsString('- Hotfix the thing.', $changelog);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function corruptions(): iterable
+    {
+        yield 'moved tag' => ['git tag -f v1.0.1 HEAD^'];
+        yield 'stale version' => ['git restore --source=HEAD^ composer.json'];
+    }
+
+    #[DataProvider('corruptions')]
+    public function testCorruptedReleaseCannotBePublished(string $command): void
+    {
+        $project = new Project($this->root);
+        $manifest = $project->composer();
+        $manifest['scripts'] = ['test' => $command];
+        file_put_contents($project->composerJsonPath(), json_encode($manifest, \JSON_THROW_ON_ERROR));
+        $before = $this->remoteRef('refs/heads/main');
+        try {
+            VersionReleaser::forProject(new Project($this->root))->release('instant', 'patch', null, '2026-06-09');
+            self::fail('Expected publication to fail');
+        } catch (\RuntimeException $error) {
+            self::assertStringContainsString('metadata mismatch', $error->getMessage());
+            self::assertSame($before, $this->remoteRef('refs/heads/main'));
+            self::assertSame('', $this->remoteRef('refs/tags/v1.0.1'));
+        }
     }
 
     public function testExistingTagIsTreatedAsAlreadyReleased(): void

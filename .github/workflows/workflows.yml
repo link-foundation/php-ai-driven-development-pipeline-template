@@ -32,6 +32,11 @@ env:
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
+
 jobs:
   dependencies:
     name: Workflow dependency freshness
@@ -58,9 +63,6 @@ jobs:
     name: actionlint
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-actionlint
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -85,7 +87,8 @@ jobs:
       - name: Lint workflow files
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
         with:
-          args: -color
+          # actionlint 1.7.12 predates queue. WorkflowPolicyTest checks its exact expression.
+          args: -color -ignore unexpected.key..queue..for..concurrency..section
 
       - name: Lint captured template workflows
         run: |
@@ -98,9 +101,6 @@ jobs:
     name: zizmor
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-zizmor
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -137,6 +137,10 @@ jobs:
       # reference (issue #5).
       - name: Audit for pedantic-only high-severity findings
         timeout-minutes: 5
+        env:
+          PIPX_HOME: ${{ runner.temp }}/zizmor-pipx
+          PIPX_SHARED_LIBS: ${{ runner.temp }}/zizmor-pipx/shared
+          PIPX_BIN_DIR: ${{ runner.temp }}/zizmor-pipx/bin
         run: |
           pipx run zizmor==1.33.1 --config .github/zizmor.yml \
             --persona pedantic --min-severity high --min-confidence high \

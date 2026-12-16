@@ -1,0 +1,35 @@
+name: Verified Bun
+description: Retry incomplete release downloads and check the executable
+inputs:
+  bun-version:
+    description: Exact Bun version
+    required: true
+  no-cache:
+    description: Disable binary cache
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: first
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      continue-on-error: true
+      with:
+        bun-version: ${{ inputs.bun-version }}
+        no-cache: ${{ inputs.no-cache }}
+    - if: steps.first.outputs.bun-path == '' || steps.first.outcome == 'failure'
+      shell: bash
+      run: sleep 5
+    - id: retry
+      if: steps.first.outputs.bun-path == '' || steps.first.outcome == 'failure'
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: ${{ inputs.bun-version }}
+        no-cache: ${{ inputs.no-cache }}
+    - shell: bash
+      env:
+        BINARY: ${{ steps.retry.outcome == 'skipped' && steps.first.outputs.bun-path || steps.retry.outputs.bun-path }}
+        EXPECTED: ${{ inputs.bun-version }}
+      run: |
+        test -f "$BINARY" && test -x "$BINARY" || exit 1
+        test "$("$BINARY" --version)" = "$EXPECTED"
+        test "$(bun --version)" = "$EXPECTED"

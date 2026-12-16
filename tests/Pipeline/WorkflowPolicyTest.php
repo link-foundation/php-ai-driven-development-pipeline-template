@@ -205,14 +205,12 @@ final class WorkflowPolicyTest extends TestCase
 
     public function testConcurrencyNeverCancelsMain(): void
     {
-        $yaml = self::workflow('release.yml');
-
-        self::assertStringContainsString('concurrency:', $yaml);
-        self::assertStringContainsString(
-            "cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}",
-            $yaml,
-            'Runs on main must never be cancelled mid-release.',
-        );
+        foreach (['release', 'docs', 'security', 'templates', 'workflows'] as $name) {
+            $yaml = self::workflow($name . '.yml');
+            self::assertStringContainsString("group: \${{ github.workflow }}-\${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}", $yaml);
+            self::assertStringContainsString("cancel-in-progress: \${{ github.event_name == 'pull_request' }}", $yaml);
+            self::assertStringContainsString("queue: \${{ github.event_name == 'pull_request' && 'single' || 'max' }}", $yaml);
+        }
     }
 
     public function testGatesUseNotCancelledNotAlwaysAlone(): void
@@ -466,6 +464,9 @@ final class WorkflowPolicyTest extends TestCase
             self::assertStringContainsString("uses: actions/{$action}@", $deploy);
         }
         self::assertMatchesRegularExpression('/uses: actions\/download-artifact@[^\n]+\n        with:\n          name: docs-site\n          path: _site/', $deploy);
+        self::assertSame(2, substr_count($deploy, 'digest-mismatch: error'));
+        self::assertSame(2, substr_count($deploy, "if: steps.download.outcome == 'failure'"));
+        self::assertStringContainsString('test -s _site/index.html', $deploy);
         self::assertSame(['build', 'deploy'], self::needsList(self::jobBlock($yaml, 'pipeline-status')));
     }
 
@@ -601,7 +602,7 @@ final class WorkflowPolicyTest extends TestCase
         foreach (['javascript', 'csharp'] as $job) {
             $block = self::jobBlock($workflow, $job);
             self::assertMatchesRegularExpression(
-                '/- uses: oven-sh\/setup-bun@[^\n]+\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
+                '/- uses: \.\/\.github\/actions\/setup-bun-verified[^\n]*\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
                 $block,
             );
         }

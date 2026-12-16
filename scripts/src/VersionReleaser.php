@@ -64,6 +64,8 @@ final class VersionReleaser
             ];
         }
 
+        $root = $this->project->root();
+        $parent = Process::mustRun(['git', 'rev-parse', 'HEAD'], $root)->output();
         $this->project->setVersion($newVersion);
         $paths = ['composer.json', 'CHANGELOG.md'];
         if (is_file($this->project->path('composer.lock'))) {
@@ -86,6 +88,14 @@ final class VersionReleaser
         $this->git->add($paths);
         $this->git->commit("chore: release {$tag}");
         $this->git->tag($tag, "Release {$newVersion}");
+        $generated = Process::mustRun(['git', 'rev-parse', 'HEAD'], $root)->output();
+        $this->verifyCommit($parent, $generated, $tag, $newVersion, $mode);
+        Process::mustRun(['composer', 'validate', '--strict', '--no-check-version'], $root);
+        Process::mustRun(['composer', 'test'], $root);
+        $this->verifyCommit($parent, $generated, $tag, $newVersion, $mode);
+        if (getenv('GITHUB_STEP_SUMMARY')) {
+            Actions::summary("Release {$tag}\n\n- Parent: {$parent}\n- Verified commit: {$generated}");
+        }
         $this->git->push();
         $this->git->pushTags();
 
@@ -94,6 +104,26 @@ final class VersionReleaser
             'already_released' => false,
             'new_version' => $newVersion,
         ];
+    }
+
+    private function verifyCommit(string $parent, string $generated, string $tag, string $version, string $mode): void
+    {
+        $root = $this->project->root();
+        $lineage = Process::mustRun(['git', 'rev-list', '--parents', '-1', 'HEAD'], $root)->output();
+        $target = Process::mustRun(['git', 'rev-parse', "refs/tags/{$tag}^{commit}"], $root)->output();
+        if ($lineage !== "{$generated} {$parent}" || $target !== $generated
+            || $this->project->version() !== $version || $this->changelog->section($version) === null) {
+            throw new \RuntimeException("Release commit or metadata mismatch for {$tag}.");
+        }
+        Process::mustRun(['git', 'diff', '--exit-code', 'HEAD', '--'], $root);
+        $changes = Process::mustRun(['git', 'diff', '--no-renames', '--name-status', $parent, $generated], $root);
+        foreach (explode("\n", $changes->output()) as $change) {
+            if (preg_match('/^[AM]\t(composer\.json|composer\.lock|CHANGELOG\.md)$/D', $change)
+                || ($mode === 'changeset' && preg_match('~^D\tchangelog\.d/[^/]+\.md$~D', $change))) {
+                continue;
+            }
+            throw new \RuntimeException("Unexpected release change: {$change}");
+        }
     }
 
     private function describeInstant(string $bump, ?string $description): string

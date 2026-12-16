@@ -8,6 +8,12 @@ requirement from the issue, and proposes (and records) a solution plan for each.
 The raw source data — the issue payload and a full snapshot of the four sibling
 templates — lives in [`data/`](data).
 
+> **Historical evidence only.** The archived JavaScript tree and its root and
+> `examples/universal-app` lockfiles preserve vulnerable cross-spawn, minimatch
+> and glob resolutions. Do not install or release from these snapshots. Use the
+> [maintained JavaScript template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template)
+> to run the examples. CI excludes both archived locks before installing dependencies.
+
 ---
 
 ## 1. The Issue, Verbatim Requirements

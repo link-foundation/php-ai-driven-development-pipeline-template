@@ -4,18 +4,48 @@ declare(strict_types=1);
 
 namespace LinkFoundation\Template\Tests\Pipeline;
 
+use LinkFoundation\Template\Pipeline\CodeqlResults;
 use LinkFoundation\Template\Pipeline\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CodeqlResultsTest extends TestCase
 {
+    public function testInterpreterRequiresRealNonemptyFiles(): void
+    {
+        $directory = sys_get_temp_dir() . '/codeql-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $path = $directory . '/interpret-results.log';
+        try {
+            foreach (['missing', 'blank', 'link'] as $case) {
+                if ($case === 'blank') {
+                    file_put_contents($path, " \n");
+                } elseif ($case === 'link') {
+                    unlink($path);
+                    symlink(__FILE__, $path);
+                }
+                try {
+                    CodeqlResults::checkInterpreter($directory);
+                    self::fail("Accepted {$case} interpreter evidence");
+                } catch (\RuntimeException $error) {
+                    self::assertStringContainsString($directory, $error->getMessage());
+                }
+            }
+        } finally {
+            unlink($path);
+            rmdir($directory);
+        }
+    }
+
     #[DataProvider('reports')]
     public function testGateChecksTheReportThatTheWorkflowPassesToTheCli(?string $contents, ?string $problem): void
     {
         $path = tempnam(sys_get_temp_dir(), 'codeql-');
         self::assertIsString($path);
 
+        $logs = $path . '-logs';
+        mkdir($logs);
+        file_put_contents($logs . '/interpret-results.log', 'INFO: done');
         try {
             if ($contents === null) {
                 unlink($path);
@@ -23,15 +53,21 @@ final class CodeqlResultsTest extends TestCase
                 file_put_contents($path, $contents);
             }
 
-            $result = Process::run([\PHP_BINARY, \dirname(__DIR__, 2) . '/scripts/check-codeql-results.php', $path]);
+            $result = Process::run([\PHP_BINARY, \dirname(__DIR__, 2) . '/scripts/check-codeql-results.php', $path, $logs]);
             if ($problem === null) {
                 self::assertSame(0, $result->exitCode, $result->stderr);
                 self::assertStringContainsString('SARIF passed', $result->stdout);
+                file_put_contents($logs . '/interpret-results.log', "info\nERROR: While processing path-problem rule");
+                $failed = Process::run([\PHP_BINARY, \dirname(__DIR__, 2) . '/scripts/check-codeql-results.php', $path, $logs]);
+                self::assertSame(1, $failed->exitCode);
+                self::assertStringContainsString('interpret-results.log:2: ERROR:', $failed->stderr);
             } else {
                 self::assertSame(1, $result->exitCode, $result->stdout . $result->stderr);
                 self::assertStringContainsString($problem, $result->stderr);
             }
         } finally {
+            unlink($logs . '/interpret-results.log');
+            rmdir($logs);
             if (is_file($path)) {
                 unlink($path);
             }
