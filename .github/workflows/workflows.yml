@@ -85,7 +85,8 @@ jobs:
       - name: Lint workflow files
         uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
         with:
-          args: -color
+          # actionlint 1.7.12 predates queue. WorkflowPolicyTest checks its exact expression.
+          args: -color -ignore unexpected.key..queue..for..concurrency..section
 
       - name: Lint captured template workflows
         run: |
@@ -137,6 +138,10 @@ jobs:
       # reference (issue #5).
       - name: Audit for pedantic-only high-severity findings
         timeout-minutes: 5
+        env:
+          PIPX_HOME: ${{ runner.temp }}/zizmor-pipx
+          PIPX_SHARED_LIBS: ${{ runner.temp }}/zizmor-pipx/shared
+          PIPX_BIN_DIR: ${{ runner.temp }}/zizmor-pipx/bin
         run: |
           pipx run zizmor==1.33.1 --config .github/zizmor.yml \
             --persona pedantic --min-severity high --min-confidence high \

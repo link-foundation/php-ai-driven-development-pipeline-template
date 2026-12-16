@@ -14,8 +14,9 @@ on:
 
 # Never cancel an in-progress run on main; do cancel superseded PR runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 permissions:
   contents: read
@@ -66,7 +67,13 @@ jobs:
       - name: Autobuild
         uses: github/codeql-action/autobuild@v4.39.5
 
+      - name: Create interpreter log directory
+        run: mkdir -- "$RUNNER_TEMP/codeql-interpreter"
+
       - name: Analyze
+        env:
+          CODEQL_ACTION_EXTRA_OPTIONS: >-
+            {"database":{"interpret-results":["--logdir=${{ runner.temp }}/codeql-interpreter"]}}
         uses: github/codeql-action/analyze@v4.39.5
         with:
           output: ${{ runner.temp }}/codeql-results
@@ -75,7 +82,14 @@ jobs:
       - name: Gate CodeQL results
         env:
           SARIF_REPORT: ${{ runner.temp }}/codeql-results/${{ matrix.language }}.sarif
-        run: php scripts/check-codeql-results.php "$SARIF_REPORT"
+        run: php scripts/check-codeql-results.php "$SARIF_REPORT" "$RUNNER_TEMP/codeql-interpreter"
+
+      - name: Preserve interpreter logs
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: codeql-interpreter-${{ matrix.language }}
+          path: ${{ runner.temp }}/codeql-interpreter/
 
   dependency-review:
     name: Dependency Review

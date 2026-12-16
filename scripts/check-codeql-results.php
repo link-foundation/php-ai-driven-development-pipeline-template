@@ -7,12 +7,13 @@ require_once __DIR__ . '/bootstrap.php';
 use LinkFoundation\Template\Pipeline\CodeqlResults;
 
 $path = $argv[1] ?? null;
-if (($argc ?? 0) !== 2 || $path === null) {
-    fwrite(STDERR, "Usage: php scripts/check-codeql-results.php <report.sarif>\n");
+if (($argc ?? 0) !== 3 || $path === null) {
+    fwrite(STDERR, "Usage: php scripts/check-codeql-results.php <report.sarif> <interpreter-directory>\n");
     exit(1);
 }
 
 try {
+    CodeqlResults::checkInterpreter($argv[2] ?? '');
     $problems = CodeqlResults::problems($path);
 } catch (RuntimeException $error) {
     fwrite(STDERR, $error->getMessage() . "\n");

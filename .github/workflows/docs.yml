@@ -25,8 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 jobs:
   build:
@@ -76,10 +77,30 @@ jobs:
         uses: actions/configure-pages@v6.0.0
 
       - name: Download build artifact
+        id: download
+        continue-on-error: true
         uses: actions/download-artifact@v8.0.2
         with:
           name: docs-site
           path: _site
+          digest-mismatch: error
+
+      - name: Discard partial download before retry
+        if: steps.download.outcome == 'failure'
+        run: |
+          rm -rf _site
+          sleep 5
+
+      - name: Retry build artifact
+        if: steps.download.outcome == 'failure'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: docs-site
+          path: _site
+          digest-mismatch: error
+
+      - name: Require current site
+        run: test -s _site/index.html
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5.0.0

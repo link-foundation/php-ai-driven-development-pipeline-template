@@ -24,8 +24,9 @@ on:
 # Never cancel an in-progress run on main (a release may be mid-flight); do
 # cancel superseded PR runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 permissions:
   contents: read
@@ -395,7 +396,7 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh \
             "$PACKAGIST_WAIT_BUDGET_SECONDS" "Packagist import wait" \
-            php scripts/wait-for-packagist.php --version "${{ steps.version.outputs.new_version }}"
+            php scripts/wait-for-packagist.php --version="${{ steps.version.outputs.new_version }}"
 
       - name: Create GitHub release
         if: steps.version.outputs.new_version != ''
@@ -406,7 +407,7 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh \
             "$GITHUB_RELEASE_BUDGET_SECONDS" "GitHub release" \
-            php scripts/create-github-release.php --version "${{ steps.version.outputs.new_version }}"
+            php scripts/create-github-release.php --version="${{ steps.version.outputs.new_version }}"
 
   # === MANUAL RELEASE - workflow_dispatch ===
   manual-release:
@@ -476,7 +477,7 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh \
             "$PACKAGIST_WAIT_BUDGET_SECONDS" "Packagist import wait" \
-            php scripts/wait-for-packagist.php --version "${{ steps.version.outputs.new_version }}"
+            php scripts/wait-for-packagist.php --version="${{ steps.version.outputs.new_version }}"
 
       - name: Create GitHub release
         if: steps.version.outputs.new_version != ''
@@ -487,7 +488,7 @@ jobs:
         run: |
           bash scripts/run-with-budget-warning.sh \
             "$GITHUB_RELEASE_BUDGET_SECONDS" "GitHub release" \
-            php scripts/create-github-release.php --version "${{ steps.version.outputs.new_version }}"
+            php scripts/create-github-release.php --version="${{ steps.version.outputs.new_version }}"
 
   # === PIPELINE STATUS ===
   # GitHub reports jobs killed by timeout-minutes as cancelled. Observe every

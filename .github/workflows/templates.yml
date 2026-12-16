@@ -13,8 +13,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: templates-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 env:
   GIT_CONFIG_COUNT: "1"
@@ -38,14 +39,19 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: "26.13.1"
-          cache: npm
-          cache-dependency-path: docs/case-studies/issue-1/data/templates/js/**/package-lock.json
+          package-manager-cache: false
       # Exact bootstrap tool version; npm itself is the lockfile installer.
       - run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
-      - run: npm ci
-      - run: npm ci --prefix examples/universal-app
+      - name: Exclude historical locks from installs
+        run: |
+          rm package-lock.json examples/universal-app/package-lock.json
+          test -z "$(find . -name package-lock.json -print -quit)"
+      - run: npm install --package-lock=false
+      - run: npm install --package-lock=false --prefix examples/universal-app
+      # The archived tests compare historical workflow pins against the evidence.
+      - run: git restore -- package-lock.json examples/universal-app/package-lock.json
       - run: npm test
-      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: ./.github/actions/setup-bun-verified
         with:
           bun-version: "1.4.4"
           no-cache: true
@@ -109,7 +115,7 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: "11.0.100"
-      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: ./.github/actions/setup-bun-verified
         with:
           bun-version: "1.4.4"
           no-cache: true
