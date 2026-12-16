@@ -65,4 +65,34 @@ final class PackagistTest extends TestCase
         self::assertTrue($packagist->hasVersion('vendor/pkg', '2.0.0'));
         self::assertFalse($packagist->hasVersion('vendor/pkg', '3.0.0'));
     }
+
+    public function testUnknownEvidenceCannotAuthorizeRecovery(): void
+    {
+        foreach ([[403, ''], [200, '{'], [200, '{"packages":{"wrong/pkg":[]}}'], [200, '{"packages":{"vendor/pkg":[{}]}}'], [503, '']] as [$status, $body]) {
+            try {
+                $this->packagistReturning($status, $body)->hasVersion('vendor/pkg', '1.2.3');
+                self::fail('Expected a failed read');
+            } catch (\RuntimeException $error) {
+                self::assertStringContainsString('vendor/pkg', $error->getMessage());
+            }
+        }
+    }
+
+    public function testTransientFailuresRetry(): void
+    {
+        $statuses = [0, 429, 404];
+        $registry = new Packagist(new Http(static function () use (&$statuses): array {
+            return ['status' => array_shift($statuses) ?? 400, 'body' => ''];
+        }));
+        self::assertFalse($registry->hasVersion('vendor/pkg', '1.2.3'));
+        self::assertSame([], $statuses);
+    }
+
+    public function testDeadlineRequiresExactVersion(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('vendor/pkg 1.2.3');
+        $this->packagistReturning(200, '{"packages":{"vendor/pkg":[{"version":"1.2.30"}]}}')
+            ->awaitVersion('vendor/pkg', '1.2.3', 0, 1);
+    }
 }

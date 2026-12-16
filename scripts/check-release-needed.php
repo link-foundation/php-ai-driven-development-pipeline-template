@@ -28,7 +28,12 @@ $fragments = ChangelogFragments::forProject($project);
 $hasChangesets = $fragments->count() > 0;
 
 $decider = new ReleaseDecider($project);
-$decision = $decider->evaluate($hasChangesets);
+try {
+    $decision = $decider->evaluate($hasChangesets);
+} catch (RuntimeException $error) {
+    fwrite(STDERR, $error->getMessage() . "\n");
+    exit(1);
+}
 
 Actions::setBoolOutput('should_release', $decision->shouldRelease);
 Actions::setBoolOutput('skip_bump', $decision->skipBump);

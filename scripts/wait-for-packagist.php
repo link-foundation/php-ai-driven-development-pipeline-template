@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
 
-use LinkFoundation\Template\Pipeline\Actions;
 use LinkFoundation\Template\Pipeline\Cli;
 use LinkFoundation\Template\Pipeline\Packagist;
 use LinkFoundation\Template\Pipeline\Project;
@@ -39,25 +38,10 @@ $packagist = new Packagist();
 
 echo "Waiting for {$packageName} {$version} to appear on Packagist (timeout {$timeout}s)...\n";
 
-$deadline = time() + $timeout;
-$attempt = 0;
-
-while (true) {
-    ++$attempt;
-
-    if ($packagist->hasVersion($packageName, $version)) {
-        echo "Packagist has {$packageName} {$version} (after {$attempt} attempt(s)).\n";
-        exit(0);
-    }
-
-    if (time() >= $deadline) {
-        Actions::warning("Packagist did not import {$packageName} {$version} within {$timeout}s. "
-            . 'Continuing anyway — Packagist may still be processing the webhook.');
-        // Do not fail the pipeline: the package may simply be slow to import,
-        // and the GitHub Release is still worth publishing.
-        exit(0);
-    }
-
-    echo "  attempt {$attempt}: not yet available, retrying in {$interval}s...\n";
-    sleep($interval);
+try {
+    $packagist->awaitVersion($packageName, $version, $timeout, $interval);
+} catch (RuntimeException $error) {
+    fwrite(STDERR, $error->getMessage() . "\n");
+    exit(1);
 }
+echo "Packagist has {$packageName} {$version}.\n";
