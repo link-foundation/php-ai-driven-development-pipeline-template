@@ -44,12 +44,16 @@ jobs:
       - run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
       - name: Exclude historical locks from installs
         run: |
-          rm package-lock.json examples/universal-app/package-lock.json
+          rm package-lock.json examples/universal-app/package-lock.json deno.lock
           test -z "$(find . -name package-lock.json -print -quit)"
-      - run: npm install --package-lock=false
-      - run: npm install --package-lock=false --prefix examples/universal-app
-      # The archived tests compare historical workflow pins against the evidence.
-      - run: git restore -- package-lock.json examples/universal-app/package-lock.json
+          # Keep the Playwright image contract and replace vulnerable transitive pins.
+          npm pkg set overrides.cross-spawn=7.1.2 devDependencies.playwright=1.65.1 \
+            devDependencies.semver=7.8.6 overrides.semver@7=7.8.6
+          npm pkg set --prefix examples/universal-app overrides.cross-spawn=7.1.2 overrides.glob=14.0.6
+          npm install --package-lock-only --ignore-scripts
+          npm install --prefix examples/universal-app --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm ci --prefix examples/universal-app
       - run: npm test
       - uses: ./.github/actions/setup-bun-verified
         with:
@@ -59,6 +63,7 @@ jobs:
       - uses: denoland/setup-deno@v2.0.5
         with:
           deno-version: "2.9.8"
+      - run: deno install --lockfile-only --frozen-lockfile=false
       - run: deno test --frozen-lockfile --allow-read --allow-write --allow-env --allow-run tests
       - run: npm run check
       - run: npm pack --dry-run
@@ -86,6 +91,7 @@ jobs:
           cache-dependency-path: docs/case-studies/issue-1/data/templates/python/requirements.lock
       - run: |
           python -m pip install --upgrade pip==26.3
+          sed -i 's/^filelock==4.2.10$/filelock==4.3.0/' requirements.lock
           pip install -r requirements.lock
           pip install --no-deps --no-build-isolation .
       - run: ruff check .
@@ -152,9 +158,13 @@ jobs:
           persist-credentials: false
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
-      - uses: taiki-e/install-action@v2.90.13
+      - uses: taiki-e/install-action@v2.91.2
         with:
           tool: cargo-audit@0.23.0
+      - name: Patch serde_json in both disposable lockfiles
+        run: |
+          cargo update -p serde_json --precise 1.0.157
+          cargo update --manifest-path pipeline/Cargo.toml -p serde_json --precise 1.0.157
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
