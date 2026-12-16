@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- changelog-insert-here -->
 
+## [1.0.5] - 2026-12-16
+
+### Fixed
+- Verify generated releases, Packagist availability and CodeQL interpreter logs.
+- Isolate workflow queues and audit storage, retry incomplete downloads and exclude historical npm locks.
+
+
 ## [1.0.4] - 2026-12-04
 
 ### Changed
