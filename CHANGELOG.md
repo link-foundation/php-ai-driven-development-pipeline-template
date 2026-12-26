@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- changelog-insert-here -->
 
+## [1.0.6] - 2026-12-26
+
+### Fixed
+- Require verified release checks on default-branch publication runs and validate GitHub release identity and status during recovery.
+
+
 ## [1.0.5] - 2026-12-16
 
 ### Fixed
