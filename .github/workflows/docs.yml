@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: '8.5.12'
           coverage: none
@@ -103,7 +103,7 @@ jobs:
         run: test -s _site/index.html
 
       - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
 
