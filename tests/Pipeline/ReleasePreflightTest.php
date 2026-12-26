@@ -205,4 +205,18 @@ final class ReleasePreflightTest extends TestCase
         self::assertSame('Basic ' . base64_encode('x-access-token:secret-token'), $seen[2]['Authorization']);
         self::assertSame('application/x-git-receive-pack-advertisement', $seen[2]['Accept']);
     }
+
+    public function testMixedResultsBlockOnlyReleaseMode(): void
+    {
+        $verified = new PreflightCheck('registry', PreflightCheck::VERIFIED, 'ok');
+        $mixed = [$verified, new PreflightCheck('push', PreflightCheck::UNKNOWN, 'timeout')];
+        ob_start();
+        try {
+            self::assertSame(1, ReleasePreflight::report($mixed, 'release'));
+            self::assertSame(0, ReleasePreflight::report($mixed, 'report'));
+            self::assertSame(0, ReleasePreflight::report([$verified], 'release'));
+        } finally {
+            ob_end_clean();
+        }
+    }
 }

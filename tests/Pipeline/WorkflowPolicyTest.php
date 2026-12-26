@@ -380,9 +380,9 @@ final class WorkflowPolicyTest extends TestCase
         // Probe with the same token scope as the release jobs. The workflow
         // default is read-only even when repository defaults allow writes.
         self::assertStringContainsString("permissions:\n      contents: write", $preflight);
-        // The blocking mode is reserved for the events that can actually
-        // release: a fork pull request only annotates (issue #11).
-        self::assertStringContainsString("'release' || 'report'", $preflight);
+        self::assertStringContainsString("    if: |\n      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&\n"
+            . "      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n", $preflight);
+        self::assertStringContainsString('PREFLIGHT_MODE: release', $preflight);
 
         foreach (['auto-release', 'manual-release'] as $job) {
             $block = self::jobBlock($yaml, $job);
@@ -406,7 +406,7 @@ final class WorkflowPolicyTest extends TestCase
             ],
             'manual-release' => [
                 ['lint', 'test', 'build', 'release-preflight', 'dependency-audit'],
-                ["github.event_name == 'workflow_dispatch'"],
+                ["github.event_name == 'workflow_dispatch'", "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"],
             ],
         ];
 

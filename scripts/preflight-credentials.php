@@ -13,7 +13,7 @@ declare(strict_types=1);
  * of the whole release path.
  *
  * Environment:
- *   PREFLIGHT_MODE      'release' blocks on refused preconditions (push to
+ *   PREFLIGHT_MODE      'release' requires every configured check to verify (push to
  *                       main, workflow_dispatch); 'report' (default) only
  *                       annotates, because a fork has no way to satisfy a
  *                       precondition of a package it does not own.
@@ -21,15 +21,11 @@ declare(strict_types=1);
  *   GITHUB_TOKEN        the token whose push permission is probed
  *   PREFLIGHT_DEBUG     '1' logs sanitized HTTP/protocol diagnostics to stderr
  *
- * Exit codes: 'release' mode exits 1 when a precondition was definitively
- * refused, or when nothing at all could be verified (a run that verified
- * nothing is not a pass); 'report' mode always exits 0.
+ * Report mode always exits 0.
  */
 
 require_once __DIR__ . '/bootstrap.php';
 
-use LinkFoundation\Template\Pipeline\Actions;
-use LinkFoundation\Template\Pipeline\PreflightCheck;
 use LinkFoundation\Template\Pipeline\Project;
 use LinkFoundation\Template\Pipeline\ReleasePreflight;
 
@@ -64,44 +60,4 @@ if ($repository !== '') {
     $results[] = $preflight->checkGitHubPushPermission();
 }
 
-if ($results === []) {
-    echo "No release preconditions to probe.\n";
-    exit(0);
-}
-
-$verified = 0;
-$failed = 0;
-$unknown = 0;
-
-foreach ($results as $result) {
-    echo "[{$result->status}] {$result->name}: {$result->detail}\n";
-
-    if ($result->status === PreflightCheck::VERIFIED) {
-        ++$verified;
-        continue;
-    }
-
-    if ($result->status === PreflightCheck::FAILED) {
-        ++$failed;
-        $mode === 'release'
-            ? Actions::error($result->name . ': ' . $result->detail)
-            : Actions::warning($result->name . ': ' . $result->detail);
-        continue;
-    }
-
-    ++$unknown;
-    $mode === 'release'
-        ? Actions::error($result->name . ': ' . $result->detail)
-        : Actions::warning($result->name . ': ' . $result->detail);
-}
-
-echo "Preflight finished: {$verified} verified, {$failed} refused, {$unknown} undetermined.\n";
-
-if ($mode !== 'release') {
-    exit(0);
-}
-
-// Report every failure before deciding, then block: a refused precondition is
-// a release that would fail an hour in, and a run that verified nothing is
-// not a pass.
-exit($failed > 0 || $verified === 0 ? 1 : 0);
+exit(ReleasePreflight::report($results, $mode));

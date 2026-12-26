@@ -38,8 +38,8 @@ on:
 # - For PR branches: cancel older runs so new pushes supersede stale checks.
 # See: docs/case-studies/issue-25/DETAILED-COMPARISON.md for context
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   # === DETECT CHANGES - determines which jobs should run ===
@@ -102,6 +102,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
+        shell: bash
         run: bash scripts/simulate-fresh-merge.sh
 
       # Enforces the 1500-line limit on JavaScript (.js/.mjs/.cjs) and
@@ -237,12 +238,7 @@ jobs:
     steps:
       - *shared-step-4
 
-      - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        shell: bash
-        run: bash scripts/simulate-fresh-merge.sh
+      - *shared-step-2
 
       - name: Setup Node.js
         if: matrix.runtime == 'node'
@@ -288,10 +284,10 @@ jobs:
   # Validate documentation files when docs change (hive-mind principle #12)
   validate-docs:
     name: Validate Documentation
-    runs-on: ubuntu-26.04
+    needs: *change-detection
     # Typical run: <10s. Pure shell checks over documentation files.
     timeout-minutes: 5
-    needs: *change-detection
+    runs-on: ubuntu-26.04
     if: github.event_name == 'push' || needs.detect-changes.outputs.docs-changed == 'true'
     steps:
       - *common-step-1

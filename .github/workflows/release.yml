@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
@@ -99,7 +99,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
@@ -139,16 +139,11 @@ jobs:
         run: composer check:file-size
 
   # === RELEASE PREFLIGHT ===
-  # Prove the release preconditions before the pipeline spends an hour of
-  # build minutes on top of them (issue #11). wait-for-packagist.php is the
-  # first step that ever asks whether Packagist knows the package -- after
-  # the version tag is already pushed -- and create-github-release.php is
-  # the first that learns the token cannot push. The preflight asks both
-  # questions first. In report mode (pull requests, where a fork cannot
-  # satisfy the repository's preconditions) the same probes annotate without
-  # blocking, which is why the release jobs gate on
-  # `needs.release-preflight.result == 'success'` rather than on greenness.
+  # PRs run offline fixtures in PHPUnit. Only publication jobs need live probes.
   release-preflight:
+    if: |
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     name: Release Preflight
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -160,22 +155,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
 
       - name: Probe every release precondition
         env:
-          # Expressions have no ternary operator; this idiom is safe because
-          # both branch values are non-empty string literals.
-          PREFLIGHT_MODE: >-
-            ${{
-              (
-                (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-                github.event_name == 'workflow_dispatch'
-              ) && 'release' || 'report'
-            }}
+          PREFLIGHT_MODE: release
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: php scripts/preflight-credentials.php
@@ -205,7 +192,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
@@ -242,7 +229,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
@@ -290,7 +277,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
@@ -347,7 +334,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
@@ -419,6 +406,7 @@ jobs:
     if: |
       always() && !cancelled() &&
       github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.build.result == 'success' &&
@@ -441,7 +429,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@2.41.0
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
