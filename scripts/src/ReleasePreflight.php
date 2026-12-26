@@ -134,4 +134,43 @@ final class ReleasePreflight
             "{$reason} (rate limit or outage); the precondition is undetermined, not met.",
         );
     }
+
+    /** @param list<PreflightCheck> $results */
+    public static function report(array $results, string $mode): int
+    {
+        if ($results === []) {
+            echo "No release preconditions to probe.\n";
+            return 0;
+        }
+
+        $verified = 0;
+        $failed = 0;
+        $unknown = 0;
+
+        foreach ($results as $result) {
+            echo "[{$result->status}] {$result->name}: {$result->detail}\n";
+
+            if ($result->status === PreflightCheck::VERIFIED) {
+                ++$verified;
+                continue;
+            }
+
+            if ($result->status === PreflightCheck::FAILED) {
+                ++$failed;
+                $mode === 'release'
+                    ? Actions::error($result->name . ': ' . $result->detail)
+                    : Actions::warning($result->name . ': ' . $result->detail);
+                continue;
+            }
+
+            ++$unknown;
+            $mode === 'release'
+                ? Actions::error($result->name . ': ' . $result->detail)
+                : Actions::warning($result->name . ': ' . $result->detail);
+        }
+
+        echo "Preflight finished: {$verified} verified, {$failed} refused, {$unknown} undetermined.\n";
+
+        return $mode === 'release' && ($failed > 0 || $unknown > 0) ? 1 : 0;
+    }
 }
