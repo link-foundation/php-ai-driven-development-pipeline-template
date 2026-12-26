@@ -1,9 +1,9 @@
-import { withFixture, createTempDir } from './fixtures.js';
 import { describe, it, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import { join, dirname, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withFixture, createTempDir } from './fixtures.js';
 
 const scriptPath = fileURLToPath(
   new URL('../scripts/check-file-line-limits.sh', import.meta.url)
@@ -13,6 +13,13 @@ const canRunBashFixtures =
   !isDenoRuntime &&
   typeof process !== 'undefined' &&
   process.platform !== 'win32';
+
+function expectNearLimitWarning(result) {
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain(
+    'WARNING: ./src/near-limit.mjs has 1351 lines'
+  );
+}
 
 function lines(count) {
   return `${Array.from({ length: count }, (_, index) => `line-${index + 1}`).join('\n')}\n`;
@@ -65,10 +72,7 @@ describe('check-file-line-limits.sh', () => {
           '.github/workflows/release.yml': 1351,
         },
         (result) => {
-          expect(result.status).toBe(0);
-          expect(result.stdout).toContain(
-            'WARNING: ./src/near-limit.mjs has 1351 lines'
-          );
+          expectNearLimitWarning(result);
           expect(result.stdout).toContain(
             'WARNING: .github/workflows/release.yml has 1351 lines'
           );
@@ -147,10 +151,7 @@ awk 'END { printf "    %d\\n", NR }'
           PATH: `${binPath}${delimiter}${process.env.PATH ?? ''}`,
         });
 
-        expect(result.status).toBe(0);
-        expect(result.stdout).toContain(
-          'WARNING: ./src/near-limit.mjs has 1351 lines'
-        );
+        expectNearLimitWarning(result);
         expect(result.stdout).not.toContain('has     1351 lines');
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
