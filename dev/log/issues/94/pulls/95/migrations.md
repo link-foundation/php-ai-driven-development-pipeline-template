@@ -1,0 +1,27 @@
+# Migration decisions and upstream evidence
+
+Followed the [dependency update guide](https://github.com/link-assistant/hive-mind/blob/main/docs/DEPENDENCY-UPDATE-BEST-PRACTICES.md). The resolver tables include platform packages as well as direct, build and development dependencies. Shell scripts consume the same pinned tools. No separate Shell dependency graph was found.
+
+## Major changes
+
+- [Capacitor 9](https://capacitorjs.com/docs/updating/9-0) and [release notes](https://github.com/ionic-team/capacitor/releases/tag/9.0.0) move the native templates to AGP 9 and modern Swift entry points. This app generates both projects and has no checked-in platform trees, Cordova plugins or custom native entry points. The 9.2.1 CLI's android-template.tar.gz contains Gradle 9.8.2, so the old Java 24 ceiling can go. The generated template resolves the [earlier Android limitation](https://github.com/ionic-team/capacitor/pull/8667).
+- [Stylistic 6](https://github.com/eslint-stylistic/eslint-stylistic/releases/tag/v6.0.0) removes several JSX rules. The template enables spaced-comment only. Node 26 satisfies the new floor.
+- [Secretlint 14](https://github.com/secretlint/secretlint/blob/HEAD/docs/migrations/v13-to-v14.md) provides the recommended rules internally. Delete the deprecated external preset dependency and preserve its rule ID. [Version 15](https://github.com/secretlint/secretlint/blob/HEAD/docs/migrations/v14-to-v15.md) uses Node glob syntax and adds rules. The existing recursive pattern and JSON configuration work unchanged.
+- [command-stream 3](https://github.com/link-foundation/command-stream/releases/tag/js-v3.0.0) makes PTY rendering peers optional. These scripts use the shell tag and captured stdout. [Version 4](https://github.com/link-foundation/command-stream/releases/tag/js-v4.0.0) handles cross-spawn 8 itself. Remove the global 7.x override. Browser Commander retains its declared 3.x API and safe cross-spawn 7.1.2.
+- [node-gyp 13](https://github.com/nodejs/node-gyp/releases/tag/v13.0.0) raises the Node floor. The example requires 26.15.1. [Peggy 5.1.1](https://github.com/peggyjs/peggy/releases/tag/v5.1.1) uses [from-mem 4](https://github.com/peggyjs/from-mem/releases/tag/v4.0.0) with a Node 22 floor and a compatible semver range. These packages have no direct API calls in the template.
+- [Cryptography 51](https://cryptography.io/en/latest/changelog/) is resolved through Python tooling. The template has no direct cryptography API calls. The Rust scripts already build with walkdir 3 through Cargo. Correcting the standalone metadata removes their stale 2.x declaration.
+
+## Upstream reports
+
+These reports contain the corresponding reproductions and proposals. Existing identical reports are linked to keep evidence together.
+
+| Component | Reproduction, local choice and proposed upstream change |
+|---|---|
+| [Electron Rebuild #1339](https://github.com/electron/rebuild/issues/1339) | Install 4.2.1 then run npm ls node-gyp tar. Keep the override scoped to Rebuild until it ships [node-gyp 13](https://github.com/electron/rebuild/pull/1345). |
+| [meta-language #230](https://github.com/link-foundation/meta-language/issues/230#issuecomment-8101495128) and [from-mem #34](https://github.com/peggyjs/from-mem/issues/34) | Install meta-language 0.46.0 and run npm ls peggy semver. Select Peggy 5.1.1 until the upstream JS manifest reaches npm. |
+| [PHP-CS-Fixer #10002](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/issues/10002) | Running composer lint under PHP 8.6 with 3.95.33 exits 1 before linting. Run lint under the supported 8.5 patch until the upstream parser migration lands. |
+| [Linux installer #229](https://github.com/electron-userland/electron-installer-common/pull/229#issuecomment-6866781966), [Windows installer #614](https://github.com/electron/windows-installer/pull/614#issuecomment-6866781390), [temp #100](https://github.com/bruce/node-temp/issues/100#issuecomment-8155237352) | npm ci in the example exposes glob 7, inflight and rimraf 2 deprecation warnings. These packages were already locked. The old temporary glob override breaks promisify(require('glob')) in electron-installer-common 0.10.4. Preserve callback-compatible versions until upstream publishes native filesystem changes. Retain the tested os.arch() correction for electron-winstaller 5.4.4. |
+| [TestFX #7465](https://github.com/microsoft/testfx/issues/7465#issuecomment-6866782458) | Microsoft.Testing.Extensions.Telemetry 2.5.3 calls a TrackEvent overload removed in ApplicationInsights 3. Keep 2.23.0 until the compiled consumer migrates. |
+| [actionlint #657](https://github.com/rhysd/actionlint/issues/657) and [#682](https://github.com/rhysd/actionlint/issues/682) | Version 1.7.12 lacks queue and Ubuntu 26.04 support. Keep the targeted configuration and policy tests until upstream adds those schema entries. |
+| [setup-bun #197](https://github.com/oven-sh/setup-bun/issues/197) | Keep the verified retry for a failed release download until the action offers bounded retries for pinned versions. |
+| [Changesets #1139](https://github.com/changesets/changesets/issues/1139#issuecomment-6866780872) | Keep release-time npm lock synchronization for package version changes. The proposed native refresh should update root metadata as well. |
