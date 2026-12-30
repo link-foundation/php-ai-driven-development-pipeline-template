@@ -37,6 +37,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: nuget
     directories:
+      - /
       - /docs/case-studies/issue-1/data/templates/csharp
       - /docs/case-studies/issue-1/data/templates/csharp/src/MyPackage
       - /docs/case-studies/issue-1/data/templates/csharp/tests/MyPackage.Tests
@@ -89,3 +90,7 @@ updates:
     groups:
       rust:
         patterns: ["*"]
+  - package-ecosystem: rust-toolchain
+    directory: /docs/case-studies/issue-1/data/templates/rust
+    schedule:
+      interval: weekly

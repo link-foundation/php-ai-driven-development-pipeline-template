@@ -17,13 +17,12 @@ final class WorkflowRecoveryTest extends TestCase
         return $contents;
     }
 
-    public function testHistoricalLocksAreExcludedBeforeResolvingBothFreshGraphs(): void
+    public function testTemplatesUseFrozenLocksOutsideTheReleaseWorkflow(): void
     {
         $workflow = $this->source('workflows/templates.yml');
-        self::assertMatchesRegularExpression(
-            '~rm package-lock.json examples/universal-app/package-lock.json deno.lock.*?npm install --package-lock-only.*?cd examples/universal-app && npm install --package-lock-only.*?npm ci\n.*?npm ci --prefix examples/universal-app~s',
-            $workflow,
-        );
+        self::assertStringContainsString('deno install --frozen-lockfile', $workflow);
+        self::assertStringContainsString('dotnet restore docs/case-studies/issue-1/data/templates/csharp/MyPackage.sln --locked-mode', $workflow);
+        self::assertSame(2, substr_count($workflow, 'cargo test --locked') + substr_count($workflow, 'cargo test --manifest-path pipeline/Cargo.toml --locked'));
         self::assertStringNotContainsString('git restore', $workflow);
         self::assertStringNotContainsString('data/templates/js', $this->source('workflows/release.yml'));
     }
@@ -93,7 +92,7 @@ final class WorkflowRecoveryTest extends TestCase
             pipx() {
               test "$PIPX_SHARED_LIBS" = "$PIPX_HOME/shared" || return 1
               test "$PIPX_BIN_DIR" = "$PIPX_HOME/bin" || return 1
-              test "$1 $2" = "run zizmor==1.33.1" || return 1
+              test "$1 $2" = "run zizmor==1.34.0" || return 1
               return 17
             }
             BASH;

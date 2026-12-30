@@ -102,7 +102,7 @@ describe('workflow reliability policy', () => {
     const setupNode = parse(exampleAppWorkflow).jobs[
       'desktop-package'
     ].steps.find((step) => step.uses?.startsWith('actions/setup-node@'));
-    expect(setupNode.with['node-version']).toBe('26.13.1');
+    expect(setupNode.with['node-version']).toBe('26.15.1');
     expect(desktopPackageJob).not.toContain("node-version: '24.x'");
     expect(desktopPackageJob).toContain('shell: bash');
     expect(desktopPackageJob).toContain('npm run example:desktop:package');

@@ -38,32 +38,22 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
           package-manager-cache: false
       # Exact bootstrap tool version; npm itself is the lockfile installer.
-      - run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
-      - name: Exclude historical locks from installs
-        run: |
-          rm package-lock.json examples/universal-app/package-lock.json deno.lock
-          test -z "$(find . -name package-lock.json -print -quit)"
-          # Keep the Playwright image contract and replace vulnerable transitive pins.
-          npm pkg set overrides.cross-spawn=7.1.2 devDependencies.playwright==1.65.1 \
-            devDependencies.semver=7.8.6 overrides.semver@7=7.8.6
-          npm pkg set --prefix examples/universal-app overrides.cross-spawn=7.1.2 overrides.glob=14.0.6
-          npm install --package-lock-only --ignore-scripts
-          (cd examples/universal-app && npm install --package-lock-only --ignore-scripts)
+      - run: npm install --global npm@12.2.3 # zizmor: ignore[adhoc-packages]
       - run: npm ci
       - run: npm ci --prefix examples/universal-app
       - run: npm test
       - uses: ./.github/actions/setup-bun-verified # zizmor: ignore[self-repository]
         with:
-          bun-version: "1.4.4"
+          bun-version: "1.5.0"
           no-cache: true
       - run: bun test --timeout 30000 tests
       - uses: denoland/setup-deno@v2.0.5
         with:
-          deno-version: "2.9.8"
-      - run: deno install --lockfile-only --frozen-lockfile=false
+          deno-version: "2.9.10"
+      - run: deno install --frozen-lockfile --lockfile-only
       - run: deno test --frozen-lockfile --allow-read --allow-write --allow-env --allow-run tests
       - run: npm run check
       - run: npm pack --dry-run
@@ -90,8 +80,7 @@ jobs:
           cache: pip
           cache-dependency-path: docs/case-studies/issue-1/data/templates/python/requirements.lock
       - run: |
-          python -m pip install --upgrade pip==26.3
-          sed -i 's/^filelock==4.2.10$/filelock==4.3.0/' requirements.lock
+          python -m pip install --upgrade pip==26.3.1
           pip install -r requirements.lock
           pip install --no-deps --no-build-isolation .
       - run: ruff check .
@@ -120,10 +109,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6.1.0
         with:
-          dotnet-version: "11.0.100"
+          dotnet-version: "11.0.101"
       - uses: ./.github/actions/setup-bun-verified # zizmor: ignore[self-repository]
         with:
-          bun-version: "1.4.4"
+          bun-version: "1.5.0"
           no-cache: true
       # GitHub's automatic NuGet submission restores from the repository root.
       # Exercise that SDK lookup as well as the template-local build/test setup.
@@ -157,14 +146,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned Rust toolchain
-        run: rustup toolchain install 1.100.0 --profile minimal --component clippy,rustfmt
-      - uses: taiki-e/install-action@v2.91.10
+        run: rustup toolchain install 1.101.0 --profile minimal --component clippy,rustfmt
+      - uses: taiki-e/install-action@v2.91.13
         with:
           tool: cargo-audit@0.23.0
-      - name: Patch serde_json in both disposable lockfiles
-        run: |
-          cargo update -p serde_json --precise 1.0.157
-          cargo update --manifest-path pipeline/Cargo.toml -p serde_json --precise 1.0.157
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
