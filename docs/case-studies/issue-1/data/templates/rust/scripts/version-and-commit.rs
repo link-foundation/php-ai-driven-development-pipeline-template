@@ -16,14 +16,16 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! regex = "1.13.1"
-//! chrono = "0.4.45"
-//! ureq = { version = "3.5.2", features = ["json"] }
-//! serde = { version = "1.0.229", features = ["derive"] }
-//! serde_json = "1.0.154"
+//! regex = "1.13.2"
+//! jiff = { version = "1.1.1", default-features = false, features = ["std"] }
+//! ureq = { version = "3.6.1", features = ["json"] }
+//! serde = { version = "1.0.230", features = ["derive"] }
+//! serde_json = "1.0.157"
 //! ```
 
-use chrono::Utc;
+#[path = "changelog-date.rs"]
+mod changelog_date;
+
 use regex::Regex;
 use serde::Deserialize;
 use std::env;
@@ -350,7 +352,7 @@ fn remove_changelog_fragments(files: &[PathBuf]) {
 }
 
 fn collect_changelog(changelog_dir: &str, changelog_file: &str, version: &str) {
-    let date_str = Utc::now().format("%Y-%m-%d").to_string();
+    let date_str = changelog_date::format_date(jiff::Timestamp::now());
     collect_changelog_with_date(changelog_dir, changelog_file, version, &date_str);
 }
 

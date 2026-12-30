@@ -8,10 +8,10 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! chrono = "0.4.45"
+//! jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 //! ```
 
-use chrono::Utc;
+use jiff::Timestamp;
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -68,8 +68,8 @@ fn get_category(bump_type: &str) -> &'static str {
     }
 }
 
-fn generate_timestamp() -> String {
-    Utc::now().format("%Y%m%d%H%M%S").to_string()
+fn generate_timestamp(timestamp: Timestamp) -> String {
+    timestamp.strftime("%Y%m%d%H%M%S").to_string()
 }
 
 fn main() {
@@ -87,7 +87,7 @@ fn main() {
 
     let rust_root = get_rust_root();
     let changelog_dir = get_changelog_dir(&rust_root);
-    let timestamp = generate_timestamp();
+    let timestamp = generate_timestamp(Timestamp::now());
     let fragment_file = format!("{}/{}-manual-{}.md", changelog_dir, timestamp, bump_type);
 
     // Determine changelog category based on bump type
@@ -119,4 +119,10 @@ fn main() {
     println!();
     println!("Content:");
     println!("{}", fragment_content);
+}
+
+#[test]
+fn fragment_timestamp_uses_utc_and_zero_padding() {
+    let instant = "2027-01-01T01:02:03+02:00".parse().unwrap();
+    assert_eq!(generate_timestamp(instant), "20261231230203");
 }

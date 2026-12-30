@@ -596,13 +596,27 @@ final class WorkflowPolicyTest extends TestCase
         self::assertContains('codeql', self::needsList(self::jobBlock($yaml, 'pipeline-status')));
     }
 
+    public function testTemplateAuditsUseCommittedDependencyTrees(): void
+    {
+        $workflow = self::workflow('templates.yml');
+        foreach (['npm pkg set', 'rm package-lock.json', '--frozen-lockfile=false', 'sed -i', 'cargo update'] as $rewrite) {
+            self::assertStringNotContainsString($rewrite, $workflow);
+        }
+
+        $javascript = self::jobBlock($workflow, 'javascript');
+        foreach (['', ' --prefix examples/universal-app'] as $prefix) {
+            self::assertStringContainsString("run: npm ci{$prefix}\n", $javascript);
+            self::assertStringContainsString("run: npm audit{$prefix}\n", $javascript);
+        }
+    }
+
     public function testParallelCapturedTemplateJobsDisableTheBunBinaryCache(): void
     {
         $workflow = self::workflow('templates.yml');
         foreach (['javascript', 'csharp'] as $job) {
             $block = self::jobBlock($workflow, $job);
             self::assertMatchesRegularExpression(
-                '/- uses: \.\/\.github\/actions\/setup-bun-verified[^\n]*\n        with:\n          bun-version: "1\.4\.4"\n          no-cache: true/',
+                '/- uses: \.\/\.github\/actions\/setup-bun-verified[^\n]*\n        with:\n          bun-version: "1\.5\.0"\n          no-cache: true/',
                 $block,
             );
         }

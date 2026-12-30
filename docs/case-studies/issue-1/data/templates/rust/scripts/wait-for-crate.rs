@@ -19,8 +19,8 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! regex = "1.13.1"
-//! ureq = { version = "3.5.2", features = ["json"] }
+//! regex = "1.13.2"
+//! ureq = { version = "3.6.1", features = ["json"] }
 //! ```
 
 use std::env;
