@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.15.2"
+          python-version: "3.15.3"
           cache: pip
           cache-dependency-path: docs/case-studies/issue-1/data/templates/python/requirements.lock
       - run: |

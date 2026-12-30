@@ -92,5 +92,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: rust-toolchain
     directory: /docs/case-studies/issue-1/data/templates/rust
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
