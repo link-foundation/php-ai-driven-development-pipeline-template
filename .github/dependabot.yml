@@ -72,6 +72,8 @@ updates:
     directories:
       - /docs/case-studies/issue-1/data/templates/js
       - /docs/case-studies/issue-1/data/templates/js/examples/universal-app
+      - /docs/case-studies/issue-1/data/templates/js/examples/universal-app/compat/installer-glob
+      - /docs/case-studies/issue-1/data/templates/js/examples/universal-app/compat/temp-rimraf
     cooldown:
       default-days: 7
     schedule:

@@ -44,6 +44,7 @@ jobs:
       - run: npm install --global npm@12.2.3 # zizmor: ignore[adhoc-packages]
       - run: npm ci
       - run: npm ci --prefix examples/universal-app
+      - run: node --test --test-timeout=30000 examples/universal-app/scripts/installers.test.cjs
       - run: npm test
       - uses: ./.github/actions/setup-bun-verified # zizmor: ignore[self-repository]
         with:

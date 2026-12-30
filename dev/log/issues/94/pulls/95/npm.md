@@ -49,7 +49,7 @@
 | @electron-forge/shared-types | 8.0.1 | 8.1.2 | 8.1.2 |  |
 | @electron-forge/tracer | 8.0.1 | 8.1.2 | 8.1.2 |  |
 | @electron-internal/extract-zip | 1.0.8 | 1.0.11 | 1.0.11 |  |
-| @electron/asar | 3.4.1, 4.3.2 | 3.4.1, 4.3.4 | 4.3.4 | Parent constraints – @electron/packager ^4.0.1, @electron/universal ^4.0.0, electron-installer-common ^3.2.5, electron-winstaller ^3.2.1 |
+| @electron/asar | 3.4.1, 4.3.2 | 4.3.4 | 4.3.4 |  |
 | @electron/get | 5.1.0 | 5.1.1 | 5.1.1 |  |
 | @electron/notarize | 3.1.2 | 3.1.2 | 3.1.2 |  |
 | @electron/osx-sign | 2.7.2 | 2.7.3 | 2.7.3 |  |
@@ -169,7 +169,7 @@
 | at-least-node | 1.0.0 | 1.0.0 | 1.0.0 |  |
 | author-regex | 1.0.0 | 1.0.0 | 1.0.0 |  |
 | auto-bind | 5.0.1 | 5.0.1 | 5.0.1 |  |
-| balanced-match | 1.0.2, 4.0.4 | 1.0.2, 4.0.4 | 5.0.2 | Parent constraints – brace-expansion ^1.0.0, brace-expansion ^4.0.2 |
+| balanced-match | 1.0.2, 4.0.4 | 4.0.4 | 5.0.2 | Parent constraints – brace-expansion ^4.0.2 |
 | base64-js | 1.5.1 | 1.5.1 | 1.5.1 |  |
 | better-sqlite3 | 13.1.1 | 13.2.0 | 13.2.0 |  |
 | big-integer | 1.6.52 | 1.6.52 | 1.6.52 |  |
@@ -177,7 +177,7 @@
 | boundary | 2.0.0 | 2.0.0 | 2.0.0 |  |
 | bplist-creator | 0.1.0 | 0.1.0 | 0.7.0 | Parent constraints – simple-plist 0.1.0 |
 | bplist-parser | 0.3.1, 0.3.2, 0.5.0 | 0.3.1, 0.3.2, 0.7.0 | 0.9.0 | Parent constraints – browser-commander ^0.7.0, native-run ^0.3.2, simple-plist 0.3.1 |
-| brace-expansion | 1.1.22, 5.0.13, 5.1.6 | 1.1.22, 5.1.6 | 5.1.6 | Parent constraints – minimatch ^1.1.7, minimatch ^5.1.6 |
+| brace-expansion | 1.1.22, 5.0.13, 5.1.6 | 5.1.6 | 5.1.6 |  |
 | browser-commander | 0.34.1 | 0.37.2 | 0.37.2 |  |
 | buffer-crc32 | 0.2.13 | 0.2.13 | 1.0.0 | Parent constraints – yauzl ~0.2.3 |
 | cac | 7.1.0 | 7.1.1 | 7.1.1 |  |
@@ -192,8 +192,8 @@
 | color-convert | 2.0.1 | 2.0.1 | 3.1.3 | Parent constraints – ansi-styles ^2.0.1 |
 | color-name | 1.1.4 | 1.1.4 | 2.1.1 | Parent constraints – color-convert ~1.1.4 |
 | command-stream | 2.6.0 | 3.4.0, 4.1.0 | 4.1.0 | Parent constraints – browser-commander ^3.1.0, js ^4.1.0 |
-| commander | 11.1.0, 12.1.0, 14.0.3, 5.1.0, 9.5.0 | 11.1.0, 12.1.0, 14.0.3, 5.1.0, 9.5.0 | 15.1.0 | Parent constraints – @capacitor/cli ^12.1.0, @electron-forge/cli ^11.1.0, @electron/asar ^5.0.0, peggy ^14.0.3, postject ^9.4.0 |
-| concat-map | 0.0.1 | 0.0.1 | 0.0.2 | Parent constraints – brace-expansion 0.0.1 |
+| commander | 11.1.0, 12.1.0, 14.0.3, 5.1.0, 9.5.0 | 11.1.0, 12.1.0, 14.0.3, 9.5.0 | 15.1.0 | Parent constraints – @capacitor/cli ^12.1.0, @electron-forge/cli ^11.1.0, peggy ^14.0.3, postject ^9.4.0 |
+| concat-map | 0.0.1 | — | 0.0.2 | Removed from graph |
 | convert-to-spaces | 2.0.1 | 2.0.1 | 2.0.1 |  |
 | cross-dirname | 0.1.0 | 0.1.0 | 0.1.0 |  |
 | cross-spawn | 7.1.0 | 7.1.2, 8.0.0 | 8.0.0 | Parent constraints – @ionic/utils-subprocess ^7.0.3, @malept/cross-spawn-promise ^7.0.1, command-stream ^7.1.2, command-stream ^8.0.0, eslint ^7.0.6 |
@@ -248,7 +248,7 @@
 | flatted | 3.4.4 | 3.6.1 | 3.6.1 |  |
 | flora-colossus | 3.0.2 | 3.0.2 | 3.0.2 |  |
 | fs-extra | 11.4.1, 7.0.1, 9.1.0 | 11.4.1, 7.0.1, 9.1.0 | 11.4.1 | Parent constraints – @capacitor/cli ^11.2.0, @electron/windows-sign ^11.1.1, @ionic/utils-fs ^9.0.0, electron-installer-common ^9.0.0, electron-winstaller ^7.0.1 |
-| fs.realpath | 1.0.0 | 1.0.0 | 1.0.0 |  |
+| fs.realpath | 1.0.0 | — | 1.0.0 | Removed from graph |
 | fsevents | 2.3.3 | 2.3.3 | 2.3.3 |  |
 | galactus | 2.0.2 | 2.0.2 | 2.0.2 |  |
 | get-caller-file | 2.0.5 | 2.0.5 | 2.0.5 |  |
@@ -256,7 +256,7 @@
 | get-stream | 9.0.1 | 9.0.1 | 9.0.1 |  |
 | getenv | 2.0.0 | 2.0.0 | 2.0.0 |  |
 | gifenc | 1.0.3 | 1.0.3 | 1.0.3 |  |
-| glob | 14.0.6, 7.2.3 | 14.0.9, 15.0.20, 7.2.3 | 15.0.20 | Parent constraints – @electron/asar ^14.0.2, @electron/asar ^7.1.6, electron-installer-common ^7.1.4, rimraf ^15.0.19, rimraf ^7.1.3 |
+| glob | 14.0.6, 7.2.3 | 14.0.9, 15.0.20 | 15.0.20 | Parent constraints – @electron/asar ^14.0.2, rimraf ^15.0.19 |
 | glob-parent | 6.0.2 | 6.0.2 | 7.0.0 | Parent constraints – eslint ^6.0.2 |
 | globals | 17.14.0 | 17.15.1 | 17.15.1 |  |
 | graceful-fs | 4.2.12 | 4.2.12 | 4.2.12 |  |
@@ -272,7 +272,7 @@
 | imurmurhash | 0.1.4 | 0.1.4 | 0.1.4 |  |
 | indent-string | 5.0.0 | 5.0.0 | 6.0.0 | Parent constraints – ink ^5.0.0 |
 | index-to-position | 1.2.0 | — | 1.2.0 | Removed from graph |
-| inflight | 1.0.6 | 1.0.6 | 1.0.6 |  |
+| inflight | 1.0.6 | — | 1.0.6 | Removed from graph |
 | inherits | 2.0.4 | 2.0.4 | 2.0.4 |  |
 | ini | 4.1.3 | 4.1.3 | 7.0.0 | Parent constraints – native-run ^4.1.1 |
 | ink | 7.1.1 | 7.1.1 | 8.0.0 | Parent constraints – @electron-forge/multi-logger ^7.1.1 |
@@ -336,7 +336,7 @@
 | meta-language | 0.46.0 | 0.46.0 | 0.46.0 |  |
 | mimic-fn | 2.1.0 | 2.1.0 | 5.0.0 | Parent constraints – onetime ^2.1.0 |
 | mimic-function | 5.0.1 | 5.0.1 | 5.0.1 |  |
-| minimatch | 11.0.13, 11.0.31, 11.0.8, 3.1.5 | 11.0.31, 3.1.5 | 11.0.31 | Parent constraints – @electron/asar ^11.0.1, @electron/asar ^3.0.4, @eslint/config-array ^11.0.5, eslint ^11.0.5, glob ^11.0.31, glob ^11.0.8, glob ^3.1.1 |
+| minimatch | 11.0.13, 11.0.31, 11.0.8, 3.1.5 | 11.0.31 | 11.0.31 |  |
 | minimist | 1.2.8 | 1.2.8 | 1.2.8 |  |
 | minipass | 7.1.3 | 7.1.3 | 7.1.3 |  |
 | mkdirp | 0.5.6 | 0.5.6 | 3.0.1 | Parent constraints – temp ^0.5.1 |
@@ -353,7 +353,7 @@
 | nopt | 9.0.0 | 10.0.1 | 10.0.1 |  |
 | normalize-package-data | 8.0.0 | — | 9.0.0 | Removed from graph |
 | npm-run-path | 6.0.0 | 6.0.0 | 6.0.0 |  |
-| once | 1.4.0 | 1.4.0 | 1.4.0 |  |
+| once | 1.4.0 | — | 1.4.0 | Removed from graph |
 | onetime | 5.1.2, 7.0.0 | 5.1.2, 7.0.0 | 8.0.0 | Parent constraints – restore-cursor ^5.1.0, restore-cursor ^7.0.0 |
 | open | 8.4.2 | 8.4.2 | 11.0.4 | Parent constraints – @capacitor/cli ^8.4.0 |
 | optionator | 0.9.4 | 0.9.4 | 0.9.4 |  |
@@ -368,7 +368,7 @@
 | parse-ms | 4.0.0 | 4.0.0 | 5.0.0 | Parent constraints – pretty-ms ^4.0.0 |
 | patch-console | 2.0.0 | 2.0.0 | 2.0.0 |  |
 | path-exists | 4.0.0 | 4.0.0 | 5.0.0 | Parent constraints – find-up ^4.0.0 |
-| path-is-absolute | 1.0.1 | 1.0.1 | 2.0.0 | Parent constraints – glob ^1.0.0 |
+| path-is-absolute | 1.0.1 | — | 2.0.0 | Removed from graph |
 | path-key | 3.1.1, 4.0.0 | 3.1.1, 4.0.0 | 4.0.0 | Parent constraints – cross-spawn ^3.1.0, cross-spawn ^4.0.0, npm-run-path ^4.0.0 |
 | path-scurry | 3.0.0 | 3.0.3, 4.1.8 | 4.1.8 | Parent constraints – glob ^3.0.0, glob ^4.1.8 |
 | pe-library | 1.0.1 | 1.0.1 | 2.0.3 | Parent constraints – resedit ^1.0.1 |
@@ -403,7 +403,7 @@
 | resedit | 2.0.3 | 2.0.3 | 3.1.1 | Parent constraints – @electron/packager ^2.0.3 |
 | restore-cursor | 4.0.0, 5.1.0 | 4.0.0, 5.1.0 | 5.1.0 | Parent constraints – cli-cursor ^4.0.0, cli-cursor ^5.0.0 |
 | retry | 0.12.0 | 0.12.0 | 0.13.1 | Parent constraints – promise-retry ^0.12.0 |
-| rimraf | 2.6.3, 6.1.4 | 2.6.3, 6.1.7 | 6.1.7 | Parent constraints – @capacitor/cli ^6.0.1, temp ~2.6.2 |
+| rimraf | 2.6.3, 6.1.4 | 6.1.7 | 6.1.7 |  |
 | rolldown | 1.2.19 | 1.6.0 | 1.6.0 |  |
 | safe-buffer | 5.2.1 | 5.2.1 | 5.2.1 |  |
 | sax | 1.1.4 | 1.1.4 | 2.0.1 | Parent constraints – elementtree 1.1.4, xml2js >=0.6.0 |
@@ -472,7 +472,7 @@
 | widest-line | 6.0.0 | 6.0.0 | 6.0.0 |  |
 | word-wrap | 1.2.5 | 1.2.5 | 1.2.5 |  |
 | wrap-ansi | 10.0.2, 7.0.0, 9.0.2 | 10.0.2, 7.0.0, 9.0.2 | 11.0.0 | Parent constraints – @electron-forge/multi-logger ^10.0.0, @ionic/utils-terminal ^7.0.0, cliui ^9.0.0, ink ^10.0.0, listr2 ^10.0.2, log-update ^10.0.0 |
-| wrappy | 1.0.2 | 1.0.2 | 1.0.2 |  |
+| wrappy | 1.0.2 | — | 1.0.2 | Removed from graph |
 | ws | 8.23.0 | 8.23.4 | 8.23.4 |  |
 | xcode | 4.0.0 | 4.0.0 | 4.0.0 |  |
 | xml2js | 0.6.2 | 0.6.2 | 0.6.2 |  |

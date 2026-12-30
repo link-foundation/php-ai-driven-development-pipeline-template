@@ -122,6 +122,9 @@ jobs:
 
       - *common-step-8
 
+      - name: Test installer compatibility
+        run: node --test --test-timeout=30000 examples/universal-app/scripts/installers.test.cjs
+
       - name: Package Electron app
         shell: bash
         run: |

@@ -51,6 +51,13 @@
   "overrides": {
     "@electron/rebuild": {
       "node-gyp": "13.2.0"
+    },
+    "@electron/asar@3": "4.3.4",
+    "electron-installer-common@0.10.4": {
+      "glob": "file:compat/installer-glob"
+    },
+    "temp@0.9.4": {
+      "rimraf": "file:compat/temp-rimraf"
     }
   }
 }

@@ -41,7 +41,8 @@ for i in range(2):
         for n, p in json.loads(read(T / path / "package-lock.json"))[
             "packages"
         ].items():
-            if n:
+            # Private compatibility packages and their symlinks have no npm release.
+            if n.startswith("node_modules/") and not p.get("link"):
                 add("npm", p.get("name", n.split("node_modules/")[-1]), p["version"])
     for p in json.loads(read(T / "js/deno.lock"))["npm"]:
         n, v = re.match(r"(.+?)@([0-9][^_]*)", p).groups()
@@ -174,6 +175,8 @@ for project in ["js", "js/examples/universal-app"]:
         name = path.split("node_modules/")[-1] or project
         for field in ("dependencies", "optionalDependencies", "devDependencies"):
             for child, req in package.get(field, {}).items():
+                if packages.get(f"{path}/node_modules/{child}", {}).get("link"):
+                    continue
                 parents["npm", child].add(f"{name} {req}")
 for project in ["rust", "rust/pipeline"]:
     for package in tomllib.loads((T / project / "Cargo.lock").read_text())["package"]:
