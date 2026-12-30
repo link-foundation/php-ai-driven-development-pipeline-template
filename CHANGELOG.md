@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- changelog-insert-here -->
 
+## [1.0.7] - 2026-12-30
+
+### Fixed
+- Refresh development dependencies and validate committed template lockfiles, including the universal app tar security update.
+
+
 ## [1.0.6] - 2026-12-26
 
 ### Fixed
