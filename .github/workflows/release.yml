@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 env:
-  PHP_VERSION: '8.5.12'
+  PHP_VERSION: '8.6.1'
 
 jobs:
   # === DETECT CHANGES - determines which downstream jobs need to run ===
@@ -103,7 +103,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Validate composer.json
         # --no-check-version: the version field is intentionally present and
@@ -185,7 +185,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.5.12']
+        php: ['8.5.14', '8.6.1']
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -196,7 +196,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Install dependencies
         uses: ramsey/composer-install@4.0.0
@@ -233,7 +233,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Install dependencies
         uses: ramsey/composer-install@4.0.0
@@ -281,7 +281,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Validate composer.json
         # --no-check-version: the version field is intentionally present and
@@ -338,7 +338,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Install dependencies
         uses: ramsey/composer-install@4.0.0
@@ -433,7 +433,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
-          tools: composer:2.11.2
+          tools: composer:2.11.4
 
       - name: Install dependencies
         uses: ramsey/composer-install@4.0.0

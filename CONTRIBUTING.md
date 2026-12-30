@@ -88,7 +88,7 @@ CI.
 5. **Commit and open a pull request**
 
    Write a clear commit message and describe what changed and why. CI runs the
-   full matrix (PHP 8.5) plus changeset validation on your PR.
+   full matrix (PHP 8.5 and 8.6) plus changeset validation on your PR.
 
 ## Testing Guidelines
 
