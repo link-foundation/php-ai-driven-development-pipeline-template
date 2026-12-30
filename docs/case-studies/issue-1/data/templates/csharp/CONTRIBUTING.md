@@ -18,7 +18,7 @@ Thank you for your interest in contributing! This document provides guidelines a
 3. **Install Bun** (for helper scripts)
 
    ```bash
-   curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.4"
+   curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"
    ```
 
 4. **Restore dependencies and build**
