@@ -13,10 +13,12 @@
 //! ```cargo
 //! [dependencies]
 //! regex = "1.13.2"
-//! chrono = "0.4.46"
+//! jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 //! ```
 
-use chrono::Utc;
+#[path = "changelog-date.rs"]
+mod changelog_date;
+
 use regex::Regex;
 use std::env;
 use std::fs;
@@ -137,7 +139,7 @@ fn collect_fragments(changelog_dir: &str) -> String {
 }
 
 fn update_changelog(changelog_file: &str, version: &str, fragments: &str) {
-    let date_str = Utc::now().format("%Y-%m-%d").to_string();
+    let date_str = changelog_date::format_date(jiff::Timestamp::now());
     let new_entry = format!("\n## [{}] - {}\n\n{}\n", version, date_str, fragments);
 
     if Path::new(changelog_file).exists() {

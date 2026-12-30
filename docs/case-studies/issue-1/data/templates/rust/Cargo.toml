@@ -36,7 +36,7 @@ lino-arguments = "0.6.0"
 clap = { version = "4.6.10", features = ["derive", "env"] }
 
 [dev-dependencies]
-chrono = "0.4.46"
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
 serde = { version = "1.0.230", features = ["derive"] }
 ureq = { version = "3.6.1", features = ["json"] }
 regex = "1.13.2"

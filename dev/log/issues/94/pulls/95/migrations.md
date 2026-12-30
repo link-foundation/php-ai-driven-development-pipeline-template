@@ -25,3 +25,7 @@ These reports contain the corresponding reproductions and proposals. Existing id
 | [actionlint #657](https://github.com/rhysd/actionlint/issues/657) and [#682](https://github.com/rhysd/actionlint/issues/682) | Version 1.7.12 lacks queue and Ubuntu 26.04 support. Keep the targeted configuration and policy tests until upstream adds those schema entries. |
 | [setup-bun #197](https://github.com/oven-sh/setup-bun/issues/197) | Keep the verified retry for a failed release download until the action offers bounded retries for pinned versions. |
 | [Changesets #1139](https://github.com/changesets/changesets/issues/1139#issuecomment-6866780872) | Keep release-time npm lock synchronization for package version changes. The proposed native refresh should update root metadata as well. |
+
+## Rust release timestamps
+
+[Run 52732488857](https://github.com/link-foundation/php-ai-driven-development-pipeline-template/actions/runs/52732488857) passed, but both Cargo audits (log lines 3526 and 3552) reported [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543) on chrono 0.4.46. No patched release was available. Reproduce with cargo audit on either lock at 3e52a86. The scripts only format UTC timestamps, so [Jiff Timestamp](https://docs.rs/jiff/1.1.1/jiff/struct.Timestamp.html) with the std feature suffices without a system timezone database. The new tests cover UTC rollover and zero padding in release headings and fragment filenames. Both release writers now use one date formatter.
