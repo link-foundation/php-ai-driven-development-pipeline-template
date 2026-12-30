@@ -8,7 +8,7 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! chrono = "0.4.45"
+//! chrono = "0.4.46"
 //! ```
 
 use chrono::Utc;

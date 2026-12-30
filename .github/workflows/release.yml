@@ -101,7 +101,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@2.41.0
         with:
-          php-version: ${{ env.PHP_VERSION }}
+          # PHP-CS-Fixer 3.95.33 rejects PHP 8.6 (PHP-CS-Fixer/PHP-CS-Fixer#10002).
+          php-version: '8.5.14'
           coverage: none
           tools: composer:2.11.4
 

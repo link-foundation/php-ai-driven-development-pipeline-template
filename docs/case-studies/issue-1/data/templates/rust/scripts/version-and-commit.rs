@@ -16,11 +16,11 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! regex = "1.13.1"
-//! chrono = "0.4.45"
-//! ureq = { version = "3.5.2", features = ["json"] }
-//! serde = { version = "1.0.229", features = ["derive"] }
-//! serde_json = "1.0.154"
+//! regex = "1.13.2"
+//! chrono = "0.4.46"
+//! ureq = { version = "3.6.1", features = ["json"] }
+//! serde = { version = "1.0.230", features = ["derive"] }
+//! serde_json = "1.0.157"
 //! ```
 
 use chrono::Utc;
